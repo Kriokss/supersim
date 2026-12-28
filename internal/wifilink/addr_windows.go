@@ -132,7 +132,7 @@ func addrRow() (*unicastRow, error) {
 	copy(r.IP[:], net.ParseIP(ownIP).To4())
 	r.Index = idx
 	r.PrefixLength = 24
-	// Goes away by itself if TelTun is killed before it can remove it.
+	// Goes away by itself if SuperSIM is killed before it can remove it.
 	r.ValidLifetime, r.PreferredLifetime = 86400, 86400
 	r.DadState = 4 // IpDadStatePreferred: usable at once
 	return r, nil

@@ -1,14 +1,14 @@
 #!/bin/sh
 # Runs when the user double-clicks the .deb in the ChromeOS Files app
-# ("Install with Linux"). It hands TelTun.apk to the Android side of the
+# ("Install with Linux"). It hands SuperSIM.apk to the Android side of the
 # Chromebook over ChromeOS's own adb bridge, so nobody has to type commands.
 set -u
-DIR=/opt/teltun-chromeos
+DIR=/opt/supersim-chromeos
 ADB="$DIR/adb"
 [ -x "$ADB" ] || ADB=$(command -v adb || true)
-LOG=/var/log/teltun-chromeos-install.log
+LOG=/var/log/supersim-chromeos-install.log
 exec >>"$LOG" 2>&1
-echo "--- $(date) installing TelTun"
+echo "--- $(date) installing SuperSIM"
 
 if [ -z "$ADB" ]; then
   echo "adb not found"; exit 1
@@ -30,9 +30,9 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 
-"$ADB" -s arc:5555 install -r "$DIR/TelTun.apk"
+"$ADB" -s arc:5555 install -r "$DIR/SuperSIM.apk"
 rc=$?
-"$ADB" -s arc:5555 shell monkey -p app.teltun -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+"$ADB" -s arc:5555 shell monkey -p app.supersim -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
 "$ADB" kill-server
 echo "done rc=$rc"
 exit $rc

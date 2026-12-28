@@ -1,7 +1,7 @@
 package hotspot
 
 // Linux: NetworkManager's hotspot mode (nmcli). It shares the default route,
-// which is the TelTun card while the tunnel is up.
+// which is the SuperSIM card while the tunnel is up.
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const conName = "TelTun-Hotspot"
+const conName = "SuperSIM-Hotspot"
 
 func nmcli(args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -70,7 +70,7 @@ func Status() (Info, error) {
 }
 
 // Start turns the hotspot on. Empty ssid/pass keep the last values (or use
-// "TelTun" and a password NetworkManager makes up the first time).
+// "SuperSIM" and a password NetworkManager makes up the first time).
 func Start(ssid, pass string) (Info, error) {
 	if err := available(); err != nil {
 		return Info{State: "Unsupported", Msg: err.Error()}, err
@@ -87,7 +87,7 @@ func Start(ssid, pass string) (Info, error) {
 		if cur, _ := Status(); cur.SSID != "" {
 			ssid = cur.SSID
 		} else {
-			ssid = "TelTun"
+			ssid = "SuperSIM"
 		}
 	}
 	args := []string{"device", "wifi", "hotspot", "ifname", dev, "con-name", conName, "ssid", ssid}

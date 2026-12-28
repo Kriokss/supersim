@@ -1,4 +1,4 @@
-// Package settings keeps user choices in %APPDATA%\TelTun\settings.json.
+// Package settings keeps user choices in %APPDATA%\SuperSIM\settings.json.
 package settings
 
 import (
@@ -18,7 +18,7 @@ type Settings struct {
 	HotspotSSID    string `json:"hotspotSsid"`
 	HotspotPass    string `json:"hotspotPass"`
 
-	// Wi-Fi mode: the TelTun app on the phone serves the link over Wi-Fi.
+	// Wi-Fi mode: the SuperSIM app on the phone serves the link over Wi-Fi.
 	Mode     string `json:"mode"`     // "usb" (default) or "wifi"
 	WifiCode string `json:"wifiCode"` // the code the phone app shows
 	WifiAddr string `json:"wifiAddr"` // last phone address, tried first
@@ -33,7 +33,7 @@ func path() string {
 	if err != nil {
 		dir = os.TempDir()
 	}
-	return filepath.Join(dir, "TelTun", "settings.json")
+	return filepath.Join(dir, "SuperSIM", "settings.json")
 }
 
 func Load() Settings {

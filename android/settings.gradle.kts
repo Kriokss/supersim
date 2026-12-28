@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "TelTun"
+rootProject.name = "SuperSIM"
 include(":app")

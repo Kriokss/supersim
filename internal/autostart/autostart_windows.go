@@ -13,7 +13,7 @@ import (
 	"unicode/utf16"
 )
 
-const taskName = "TelTun"
+const taskName = "SuperSIM"
 
 func schtasks(args ...string) error {
 	cmd := exec.Command("schtasks.exe", args...)
@@ -44,7 +44,7 @@ func Enable() error {
 	}
 	xml := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Start TelTun at sign-in</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Start SuperSIM at sign-in</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><Delay>PT10S</Delay></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
@@ -57,7 +57,7 @@ func Enable() error {
   <Actions Context="Author"><Exec><Command>%s</Command><Arguments>--tray</Arguments></Exec></Actions>
 </Task>`, xmlEscape(exe))
 
-	f := filepath.Join(os.TempDir(), "teltun-task.xml")
+	f := filepath.Join(os.TempDir(), "supersim-task.xml")
 	u := utf16.Encode([]rune(xml))
 	b := []byte{0xFF, 0xFE}
 	for _, c := range u {

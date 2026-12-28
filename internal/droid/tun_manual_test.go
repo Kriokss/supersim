@@ -20,7 +20,7 @@ import (
 	"github.com/hashicorp/yamux"
 	"golang.org/x/sys/unix"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
 type nopListener struct{ t *testing.T }

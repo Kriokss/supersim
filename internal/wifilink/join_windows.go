@@ -74,9 +74,9 @@ func wlanSession() (h windows.Handle, ifs []windows.GUID, err error) {
 
 func r1(r uintptr, _ uintptr, _ error) uintptr { return r }
 
-// profileXML is "manual": only TelTun joins this Wi-Fi. With "auto" Windows
+// profileXML is "manual": only SuperSIM joins this Wi-Fi. With "auto" Windows
 // left the user's own Wi-Fi for the phone's whenever the phone was sharing,
-// and had no internet there until TelTun connected.
+// and had no internet there until SuperSIM connected.
 func profileXML(ssid, pass string) string {
 	return `<?xml version="1.0"?>
 <WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">

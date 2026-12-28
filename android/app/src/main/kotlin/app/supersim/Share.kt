@@ -1,4 +1,4 @@
-package app.teltun
+package app.supersim
 
 import android.content.Context
 import android.os.Build
@@ -37,7 +37,7 @@ object Share {
     }
 
     /**
-     * The 8-digit code: the Wi-Fi password and the TelTun code at once, so the
+     * The 8-digit code: the Wi-Fi password and the SuperSIM code at once, so the
      * PC needs nothing else. Kept until the user asks for a new one.
      */
     fun code(ctx: Context): String {

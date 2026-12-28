@@ -5,7 +5,7 @@ import (
 	"net"
 	"time"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
 // phoneNet is the network of every Android Wi-Fi Direct group: the phone is

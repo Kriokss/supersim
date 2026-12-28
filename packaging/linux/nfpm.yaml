@@ -1,5 +1,5 @@
-# .deb package for TelTun (built by the release workflow with nfpm).
-name: teltun
+# .deb package for SuperSIM (built by the release workflow with nfpm).
+name: supersim
 arch: amd64
 platform: linux
 version: ${VERSION}
@@ -9,7 +9,7 @@ maintainer: Kriokss <Kriokss@users.noreply.github.com>
 description: |
   Share your Android phone's mobile internet with this computer over USB.
   One adb stream, many connections inside; the phone opens the real ones.
-homepage: https://github.com/Kriokss/teltun-fixed
+homepage: https://github.com/Kriokss/SuperSIM
 license: GPL-3.0
 depends:
   - libgtk-3-0
@@ -19,10 +19,10 @@ recommends:
   - network-manager
   - android-sdk-platform-tools-common
 contents:
-  - src: build/bin/TelTun
-    dst: /usr/bin/teltun
+  - src: build/bin/SuperSIM
+    dst: /usr/bin/supersim
     file_info: { mode: 0755 }
-  - src: packaging/linux/teltun.desktop
-    dst: /usr/share/applications/teltun.desktop
+  - src: packaging/linux/supersim.desktop
+    dst: /usr/share/applications/supersim.desktop
   - src: build/appicon-256.png
-    dst: /usr/share/icons/hicolor/256x256/apps/teltun.png
+    dst: /usr/share/icons/hicolor/256x256/apps/supersim.png

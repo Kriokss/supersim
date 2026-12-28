@@ -1,9 +1,9 @@
 //go:build manual && linux
 
 // End-to-end test of Wi-Fi mode on Linux (Docker): another container plays
-// the phone ("teltun-phone -listen 0.0.0.0:47101 -code 482913 -discover").
+// the phone ("supersim-phone -listen 0.0.0.0:47101 -code 482913 -discover").
 // This container finds it by broadcast, connects with the code, creates the
-// real TelTun card (we are root) and checks HTTPS and DNS go through it.
+// real SuperSIM card (we are root) and checks HTTPS and DNS go through it.
 package engine
 
 import (

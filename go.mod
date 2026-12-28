@@ -1,4 +1,4 @@
-module teltun
+module supersim
 
 go 1.26.0
 

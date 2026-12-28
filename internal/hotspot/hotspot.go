@@ -1,4 +1,4 @@
-// Package hotspot shares the PC's connection (the TelTun card) over Wi-Fi:
+// Package hotspot shares the PC's connection (the SuperSIM card) over Wi-Fi:
 // Windows "Mobile hotspot" on Windows, a NetworkManager hotspot on Linux.
 package hotspot
 

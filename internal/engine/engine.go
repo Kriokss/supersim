@@ -16,17 +16,17 @@ import (
 	goruntime "runtime"
 	"strconv"
 	"strings"
+	"supersim/internal/wifilink"
 	"sync"
-	"teltun/internal/wifilink"
 	"time"
 
 	"github.com/hashicorp/yamux"
 	"golang.org/x/net/proxy"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
-const phonePath = "/data/local/tmp/teltun"
+const phonePath = "/data/local/tmp/supersim"
 
 type State string
 
@@ -99,7 +99,7 @@ type Engine struct {
 	wifiAddr string
 	wifiCode string
 	link     *link
-	tun      io.Closer // the TelTun virtual network card
+	tun      io.Closer // the SuperSIM virtual network card
 	stop     chan struct{}
 
 	abort    chan struct{} // closed by Cancel while a connect runs
@@ -113,7 +113,7 @@ type Engine struct {
 func New() *Engine {
 	e := &Engine{status: Status{State: Idle}}
 	os.MkdirAll(DataDir(), 0o755)
-	e.logFile, _ = os.OpenFile(filepath.Join(DataDir(), "teltun.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	e.logFile, _ = os.OpenFile(filepath.Join(DataDir(), "supersim.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	return e
 }
 
@@ -334,13 +334,13 @@ func (e *Engine) connect(serial string, blockQUIC bool) error {
 		return err
 	}
 	arch, _ := e.adb(10*time.Second, "shell", "uname -m")
-	bin := "teltun-arm64"
+	bin := "supersim-arm64"
 	switch {
 	case strings.Contains(arch, "aarch64"), strings.Contains(arch, "arm64"):
 	case strings.HasPrefix(arch, "arm"):
-		bin = "teltun-arm"
+		bin = "supersim-arm"
 	case arch == "x86_64": // emulators
-		bin = "teltun-amd64"
+		bin = "supersim-amd64"
 	}
 	e.Logf("phone cpu: %s -> %s", arch, bin)
 	e.adb(10*time.Second, "shell", "pkill -9 -f "+phonePath)
@@ -494,7 +494,7 @@ func (e *Engine) openLink(port int) error {
 }
 
 // heal restarts the phone helper and swaps in a new link session, keeping
-// the TelTun card and its routes. This is what Disconnect + Connect did by
+// the SuperSIM card and its routes. This is what Disconnect + Connect did by
 // hand when the link was up but the phone could no longer open connections.
 func (e *Engine) heal(l *link, stop <-chan struct{}) error {
 	e.mu.Lock()
@@ -723,7 +723,7 @@ func (e *Engine) teardown() {
 	}
 	wifilink.Normal()
 	if b != nil {
-		b.Close() // removes the TelTun card and its routes
+		b.Close() // removes the SuperSIM card and its routes
 	}
 	if l != nil {
 		l.close()

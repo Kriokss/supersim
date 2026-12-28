@@ -1,7 +1,7 @@
 //go:build manual
 
 // Manual test of the link watchdog against an emulator (no TUN, so it can
-// run next to a live TelTun): freeze the phone helper, then kill it, and
+// run next to a live SuperSIM): freeze the phone helper, then kill it, and
 // check that the watchdog heals the link both times.
 //
 //	emulator -avd <name> -port 5554   (then)
@@ -43,7 +43,7 @@ func TestHeal(t *testing.T) {
 	}
 	e.serial = "emulator-5554"
 	e.adb(10*time.Second, "shell", "pkill -9 -f "+phonePath)
-	if out, err := e.adb(60*time.Second, "push", e.runDir+"/phone/teltun-amd64", phonePath); err != nil {
+	if out, err := e.adb(60*time.Second, "push", e.runDir+"/phone/supersim-amd64", phonePath); err != nil {
 		t.Fatal(out, err)
 	}
 	e.adb(10*time.Second, "shell", "chmod 755 "+phonePath)

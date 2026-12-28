@@ -25,7 +25,7 @@ import (
 // writes into the user's folder instead of root's.
 var boxLogDir string
 
-// boxContext registers only what TelTun uses: a TUN inbound and a SOCKS
+// boxContext registers only what SuperSIM uses: a TUN inbound and a SOCKS
 // outbound. This keeps the exe much smaller than a full sing-box.
 func boxContext() context.Context {
 	in := inbound.NewRegistry()
@@ -45,7 +45,7 @@ func boxContext() context.Context {
 
 const maxBoxLog = 5 << 20
 
-// boxConfig builds the sing-box config: a virtual network card ("TelTun")
+// boxConfig builds the sing-box config: a virtual network card ("SuperSIM")
 // takes all PC traffic and sends it to the local SOCKS port, which feeds
 // the USB link. DNS also goes through the phone. exclude lists addresses
 // that must stay outside the card (in Wi-Fi mode: the phone itself, or the
@@ -85,7 +85,7 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
     "strategy": "ipv4_only"
   },
   "inbounds": [{
-    "type": "tun", "tag": "tun-in", "interface_name": "TelTun",
+    "type": "tun", "tag": "tun-in", "interface_name": "SuperSIM",
     "address": ["172.19.0.1/30"], "mtu": 9000,
     "auto_route": true, "strict_route": true, "stack": "system"%s
   }],

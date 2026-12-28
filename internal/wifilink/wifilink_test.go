@@ -11,8 +11,8 @@ import (
 
 	"github.com/hashicorp/yamux"
 
-	"teltun/internal/phonesrv"
-	"teltun/internal/wire"
+	"supersim/internal/phonesrv"
+	"supersim/internal/wire"
 )
 
 // A phone server with a code, and a local echo server standing in for

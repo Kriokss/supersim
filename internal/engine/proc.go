@@ -11,17 +11,17 @@ import (
 	"strings"
 	"time"
 
-	"teltun/assets"
+	"supersim/assets"
 )
 
-// DataDir is the per-user cache folder: %LOCALAPPDATA%\TelTun on Windows,
-// ~/.cache/TelTun on Linux, ~/Library/Caches/TelTun on macOS.
+// DataDir is the per-user cache folder: %LOCALAPPDATA%\SuperSIM on Windows,
+// ~/.cache/SuperSIM on Linux, ~/Library/Caches/SuperSIM on macOS.
 func DataDir() string {
 	base, err := os.UserCacheDir()
 	if err != nil {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "TelTun")
+	return filepath.Join(base, "SuperSIM")
 }
 
 // unpack writes the embedded helper files to disk, skipping unchanged ones.

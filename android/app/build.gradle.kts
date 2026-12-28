@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "app.teltun"
+    namespace = "app.supersim"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.teltun"
+        applicationId = "app.supersim"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.3.0-fix2"
+        versionCode = 9
+        versionName = "1.4.0"
     }
 
     buildTypes {
@@ -25,5 +25,5 @@ android {
 
 dependencies {
     // Go engine (internal/droid via ./mobile), built by build-android.ps1 with gomobile.
-    implementation(files("libs/teltun.aar"))
+    implementation(files("libs/supersim.aar"))
 }

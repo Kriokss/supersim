@@ -19,7 +19,7 @@ try {
   # Share the tunnel card first, then whatever has internet now.
   $profiles = [Windows.Networking.Connectivity.NetworkInformation]::GetConnectionProfiles()
   $cands = @()
-  $cands += $profiles | Where-Object { $_.ProfileName -eq 'TelTun' }
+  $cands += $profiles | Where-Object { $_.ProfileName -eq 'SuperSIM' }
   $inet = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile()
   if ($inet) { $cands += $inet }
 

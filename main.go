@@ -1,4 +1,4 @@
-// TelTun shares an Android phone's mobile data with a computer over USB.
+// SuperSIM shares an Android phone's mobile data with a computer over USB or Wi-Fi.
 package main
 
 import (
@@ -10,16 +10,16 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"teltun/internal/engine"
+	"supersim/internal/engine"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
-var version = "1.3.0-fix2"
+var version = "1.4.0"
 
 func main() {
-	// Linux/macOS: the same binary, started as root, makes the TelTun card.
+	// Linux/macOS: the same binary, started as root, makes the SuperSIM card.
 	if len(os.Args) > 1 && os.Args[1] == "--tun-helper" {
 		os.Exit(engine.RunHelper(os.Args[2:]))
 	}
@@ -35,20 +35,20 @@ func main() {
 	app.tray = startTray(app)
 
 	opts := &options.App{
-		Title:            "TelTun",
+		Title:            "SuperSIM",
 		Width:            980,
 		Height:           660,
 		MinWidth:         860,
 		MinHeight:        600,
 		Frameless:        true,
 		StartHidden:      startHidden,
-		BackgroundColour: &options.RGBA{R: 10, G: 12, B: 34, A: 255},
+		BackgroundColour: &options.RGBA{R: 22, G: 24, B: 23, A: 255},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
 		OnBeforeClose:    app.beforeClose,
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "teltun-fixed-6c1e0a52",
+			UniqueId: "supersim-6c1e0a52",
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) {
 				runtime.WindowShow(app.ctx)
 				runtime.WindowUnminimise(app.ctx)

@@ -1,4 +1,4 @@
-// Package wifilink is the PC side of TelTun over Wi-Fi: find the TelTun
+// Package wifilink is the PC side of SuperSIM over Wi-Fi: find the SuperSIM
 // app on a phone in the same Wi-Fi (usually the phone's own hotspot) and
 // open the link to it with the code the phone shows.
 package wifilink
@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
-// Phone is a TelTun app that answered discovery.
+// Phone is a SuperSIM app that answered discovery.
 type Phone struct {
 	Addr    string `json:"addr"` // ip:port of the link
 	Name    string `json:"name"`
@@ -25,7 +25,7 @@ type Phone struct {
 // ErrWrongCode means the phone refused the code.
 var ErrWrongCode = errors.New("wrong code")
 
-// Discover asks every local IPv4 network (by broadcast) for TelTun phones
+// Discover asks every local IPv4 network (by broadcast) for SuperSIM phones
 // and collects the answers that arrive within wait.
 func Discover(wait time.Duration) ([]Phone, error) {
 	pc, err := net.ListenPacket("udp4", ":0")

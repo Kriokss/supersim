@@ -1,4 +1,4 @@
-# Builds TelTun.exe: phone helpers first (embedded), then the Wails app.
+# Builds SuperSIM.exe: phone helpers first (embedded), then the Wails app.
 # Needs Go 1.25+, Node.js and the Wails CLI (go install github.com/wailsapp/wails/v2/cmd/wails@latest).
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -7,7 +7,7 @@ Set-Location $PSScriptRoot
 if (-not (Test-Path assets/adb/windows/adb.exe)) {
   $zip = Join-Path $env:TEMP "platform-tools.zip"
   Invoke-WebRequest "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $zip
-  $tmp = Join-Path $env:TEMP "teltun-pt"
+  $tmp = Join-Path $env:TEMP "supersim-pt"
   Expand-Archive $zip $tmp -Force
   New-Item -ItemType Directory -Force assets/adb/windows | Out-Null
   foreach ($f in @("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "NOTICE.txt")) {
@@ -21,7 +21,7 @@ $env:GOOS = 'linux'
 foreach ($a in @('arm64', 'arm', 'amd64')) {
   $env:GOARCH = $a
   $env:GOARM = '7'
-  go build -trimpath -ldflags '-s -w' -o "assets/phone/teltun-$a" ./cmd/teltun-phone
+  go build -trimpath -ldflags '-s -w' -o "assets/phone/supersim-$a" ./cmd/supersim-phone
   if ($LASTEXITCODE) { exit 1 }
 }
 Remove-Item Env:GOOS, Env:GOARCH, Env:GOARM, Env:CGO_ENABLED
@@ -32,4 +32,4 @@ $tags = 'with_gvisor badlinkname tfogo_checklinkname0'
 wails build -clean -skipbindings -trimpath -tags $tags `
   -ldflags '-s -w -checklinkname=0 -X internal/godebug.defaultGODEBUG=multipathtcp=0'
 if ($LASTEXITCODE) { exit 1 }
-Write-Host "Done: build\bin\TelTun.exe"
+Write-Host "Done: build\bin\SuperSIM.exe"

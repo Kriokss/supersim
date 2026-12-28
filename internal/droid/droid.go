@@ -1,4 +1,4 @@
-// Package droid is the TelTun engine for the Android / ChromeOS app.
+// Package droid is the SuperSIM engine for the Android / ChromeOS app.
 //
 // The desktop app drives adb and sing-box. Here Android gives us two raw
 // things instead: the phone's USB interface (bulk endpoints) and a VPN file
@@ -26,14 +26,14 @@ import (
 	"github.com/sagernet/sing/common/logger"
 	"golang.org/x/net/proxy"
 
-	"teltun/internal/adbusb"
-	"teltun/internal/wire"
+	"supersim/internal/adbusb"
+	"supersim/internal/wire"
 )
 
 //go:embed phone
 var phoneFS embed.FS
 
-const phonePath = "/data/local/tmp/teltun"
+const phonePath = "/data/local/tmp/supersim"
 
 // USB is implemented by the app with UsbDeviceConnection.bulkTransfer.
 type USB interface {
@@ -125,7 +125,7 @@ func (e *Engine) connect(u USB) error {
 	if err != nil {
 		return fail("errPrepare", err)
 	}
-	conn, err := adbusb.Connect(usbTransport{u}, key, "teltun@chromebook", e.l.OnAuthPrompt, 2*time.Minute)
+	conn, err := adbusb.Connect(usbTransport{u}, key, "supersim@chromebook", e.l.OnAuthPrompt, 2*time.Minute)
 	if err != nil {
 		return fail("errUnauthorized", err)
 	}
@@ -138,13 +138,13 @@ func (e *Engine) connect(u USB) error {
 	e.status("connecting", "stepPush", "", "")
 	arch, _ := conn.Shell("uname -m")
 	arch = strings.TrimSpace(arch)
-	bin := "teltun-arm64"
+	bin := "supersim-arm64"
 	switch {
 	case strings.Contains(arch, "aarch64"), strings.Contains(arch, "arm64"):
 	case strings.HasPrefix(arch, "arm"):
-		bin = "teltun-arm"
+		bin = "supersim-arm"
 	case arch == "x86_64":
-		bin = "teltun-amd64"
+		bin = "supersim-amd64"
 	}
 	data, err := phoneFS.ReadFile("phone/" + bin)
 	if err != nil {

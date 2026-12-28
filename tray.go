@@ -9,7 +9,7 @@ import (
 
 	"fyne.io/systray"
 
-	"teltun/internal/engine"
+	"supersim/internal/engine"
 )
 
 //go:embed build/tray-on.ico
@@ -19,10 +19,10 @@ var trayOn []byte
 var trayOff []byte
 
 var trayText = map[string]map[string]string{
-	"en": {"show": "Open TelTun", "connect": "Connect", "disconnect": "Disconnect",
-		"hotspot": "Mobile hotspot", "quit": "Quit", "on": "TelTun - connected", "off": "TelTun - not connected"},
-	"tr": {"show": "TelTun'u aç", "connect": "Bağlan", "disconnect": "Bağlantıyı kes",
-		"hotspot": "Mobil etkin nokta", "quit": "Çıkış", "on": "TelTun - bağlı", "off": "TelTun - bağlı değil"},
+	"en": {"show": "Open SuperSIM", "connect": "Connect", "disconnect": "Disconnect",
+		"hotspot": "Mobile hotspot", "quit": "Quit", "on": "SuperSIM - connected", "off": "SuperSIM - not connected"},
+	"tr": {"show": "SuperSIM'i aç", "connect": "Bağlan", "disconnect": "Bağlantıyı kes",
+		"hotspot": "Mobil etkin nokta", "quit": "Çıkış", "on": "SuperSIM - bağlı", "off": "SuperSIM - bağlı değil"},
 }
 
 // tray is the notification-area icon. It runs its own message loop on a

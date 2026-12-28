@@ -6,8 +6,8 @@ package mobile
 import (
 	"sync"
 
-	"teltun/internal/droid"
-	"teltun/internal/wire"
+	"supersim/internal/droid"
+	"supersim/internal/wire"
 )
 
 // USB is implemented in Kotlin with UsbDeviceConnection.bulkTransfer.

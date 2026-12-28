@@ -1,4 +1,4 @@
-// teltun-phone runs on the Android device, started over `adb shell`.
+// supersim-phone runs on the Android device, started over `adb shell`.
 //
 // It listens on loopback only. The PC reaches it through `adb forward`,
 // opens one multiplexed link, and sends SOCKS5 sessions inside it (see
@@ -13,8 +13,8 @@ import (
 	"net"
 	"os"
 
-	"teltun/internal/phonesrv"
-	"teltun/internal/wire"
+	"supersim/internal/phonesrv"
+	"supersim/internal/wire"
 )
 
 func main() {

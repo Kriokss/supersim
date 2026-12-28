@@ -1,4 +1,4 @@
-package app.teltun
+package app.supersim
 
 import android.Manifest
 import android.app.Activity
@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.usb.UsbDevice
@@ -25,10 +25,11 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.CheckBox
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import app.teltun.mobile.Mobile
+import app.supersim.mobile.Mobile
 import org.json.JSONObject
 import java.util.Locale
 
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
 
     private lateinit var usb: UsbManager
     private lateinit var switchMode: TextView
+    private lateinit var c: Palette
     private val share = Screen()
     private val usbScreen = Screen()
     private var mode = "share"
@@ -72,13 +74,11 @@ class MainActivity : Activity() {
     private var lastUp = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        c = Palette.load(this)
+        setTheme(if (c.dark) R.style.Dark else R.style.Light)
         super.onCreate(savedInstanceState)
         usb = getSystemService(USB_SERVICE) as UsbManager
         Mobile.init(filesDir.path, Tel)
-        window.setBackgroundDrawable(GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.parseColor("#101a40"), Color.parseColor("#0a0c22"), Color.parseColor("#241048")),
-        ))
         setContentView(buildUi())
         Tel.onChange = { render() }
         Share.onChange = { renderShare() }
@@ -88,7 +88,7 @@ class MainActivity : Activity() {
         // A Chromebook (or anything without a SIM) starts in USB mode.
         val isPhone = packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
             !packageManager.hasSystemFeature("org.chromium.arc")
-        show(if (intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED || !isPhone) "usb" else "share")
+        show(savedInstanceState?.getString("mode") ?: if (intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED || !isPhone) "usb" else "share")
         render()
         renderShare()
         main.post(statsTick)
@@ -97,6 +97,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (note.isNotEmpty() && wifiOn()) { note = ""; renderShare() }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("mode", mode)
     }
 
     override fun onDestroy() {
@@ -111,15 +116,15 @@ class MainActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun glass(radius: Int = 20) = GradientDrawable().apply {
-        setColor(Color.parseColor("#14ffffff"))
-        setStroke(dp(1), Color.parseColor("#24ffffff"))
+    private fun card(radius: Int = 12) = GradientDrawable().apply {
+        setColor(c.surface)
+        setStroke(dp(1), c.line)
         cornerRadius = dp(radius).toFloat()
     }
 
-    private fun text(size: Float, color: String, bold: Boolean = false) = TextView(this).apply {
+    private fun text(size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         textSize = size
-        setTextColor(Color.parseColor(color))
+        setTextColor(color)
         if (bold) setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
     }
 
@@ -148,13 +153,25 @@ class MainActivity : Activity() {
         }
 
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(text(22f, "#ffffff", true).apply { text = "TelTun" },
+        head.addView(ImageView(this).apply { setImageResource(R.drawable.ic_logo) },
+            LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(10) })
+        head.addView(text(20f, c.text, true).apply { text = "SuperSIM" },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        switchMode = text(14f, "#8f97c4").apply {
-            setPadding(dp(12), dp(8), 0, dp(8))
+        switchMode = text(14f, c.text, true).apply {
+            background = card(8)
+            gravity = Gravity.CENTER
+            minHeight = dp(40)
+            setPadding(dp(14), 0, dp(14), 0)
             setOnClickListener { show(if (mode == "share") "usb" else "share") }
         }
         head.addView(switchMode)
+        head.addView(ImageView(this).apply {
+            setImageResource(if (c.dark) R.drawable.ic_sun else R.drawable.ic_moon)
+            imageTintList = ColorStateList.valueOf(c.text)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = if (c.dark) t("Switch to light theme", "Açık temaya geç") else t("Switch to dark theme", "Koyu temaya geç")
+            setOnClickListener { Palette.save(this@MainActivity, !c.dark); recreate() }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(head)
 
         val frame = FrameLayout(this)
@@ -171,11 +188,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(8), 0, dp(16))
         }
-        s.power = PowerButton(this).apply { setOnClickListener { onPower() } }
+        s.power = PowerButton(this, c).apply { setOnClickListener { onPower() } }
         col.addView(s.power, lp(18, LinearLayout.LayoutParams.WRAP_CONTENT))
-        s.title = text(24f, "#ffffff", true).apply { gravity = Gravity.CENTER }
+        s.title = text(24f, c.text, true).apply { gravity = Gravity.CENTER }
         col.addView(s.title, lp(18))
-        s.sub = text(14f, "#aab2dc").apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.15f) }
+        s.sub = text(14f, c.muted).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.15f) }
         col.addView(s.sub, lp(6))
         middle(col)
 
@@ -183,11 +200,11 @@ class MainActivity : Activity() {
         fun tile(label: String, arrow: String): TextView {
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glass(18)
+                background = card()
                 setPadding(dp(16), dp(12), dp(16), dp(12))
             }
-            box.addView(text(12f, "#8f97c4").apply { text = "$arrow  $label" })
-            val v = text(26f, "#ffffff", true)
+            box.addView(text(12f, c.muted).apply { text = "$arrow  $label" })
+            val v = text(26f, c.text, true)
             box.addView(v)
             s.speedRow.addView(box, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 if (s.speedRow.childCount > 0) leftMargin = dp(10)
@@ -198,15 +215,15 @@ class MainActivity : Activity() {
         s.up = tile(t("Upload", "Yükleme"), "↑")
         col.addView(s.speedRow, lp(18))
 
-        val logs = text(13f, "#8f97c4").apply {
+        val logs = text(13f, c.muted).apply {
             text = t("Logs", "Kayıtlar")
             setPadding(dp(4), dp(10), dp(4), dp(6))
         }
-        s.log = text(11f, "#8f97c4").apply {
+        s.log = text(11f, c.muted).apply {
             typeface = Typeface.MONOSPACE
             setTextIsSelectable(true)
             visibility = View.GONE
-            background = glass(14)
+            background = card()
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         logs.setOnClickListener { s.log.visibility = if (s.log.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
@@ -221,21 +238,21 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = glass()
+            background = card()
             setPadding(dp(18), dp(16), dp(18), dp(16))
         }
-        codeHint = text(13f, "#8f97c4").apply { gravity = Gravity.CENTER; text = t("Code for TelTun on the PC", "Bilgisayardaki TelTun'a yazılacak kod") }
+        codeHint = text(13f, c.muted).apply { gravity = Gravity.CENTER; text = t("Code for SuperSIM on the PC", "Bilgisayardaki SuperSIM'e yazılacak kod") }
         card.addView(codeHint)
-        codeView = text(40f, "#ffffff").apply {
+        codeView = text(40f, c.text).apply {
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             letterSpacing = 0.06f
             gravity = Gravity.CENTER
             setTextIsSelectable(true)
         }
         card.addView(codeView, lp(4))
-        wifiLine = text(12f, "#8f97c4").apply { gravity = Gravity.CENTER }
+        wifiLine = text(12f, c.muted).apply { gravity = Gravity.CENTER }
         card.addView(wifiLine, lp(4))
-        newCode = text(13f, "#a5b4fc").apply {
+        newCode = text(13f, c.accent).apply {
             text = t("New code", "Yeni kod")
             setPadding(dp(12), dp(8), dp(12), 0)
             setOnClickListener { Share.newCode(this@MainActivity); renderShare() }
@@ -247,7 +264,7 @@ class MainActivity : Activity() {
     private fun buildUsb(): View = screen(usbScreen, { onButton() }) { col ->
         col.addView(CheckBox(this).apply {
             text = t("Block QUIC (faster for most sites)", "QUIC engelle (çoğu sitede daha hızlı)")
-            setTextColor(Color.parseColor("#aab2dc"))
+            setTextColor(c.muted)
             isChecked = Tel.blockQuic
             setOnCheckedChangeListener { _, c -> Tel.blockQuic = c }
         }, lp(14, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -257,6 +274,9 @@ class MainActivity : Activity() {
         mode = key
         (share.root.parent as View).visibility = if (key == "share") View.VISIBLE else View.GONE
         (usbScreen.root.parent as View).visibility = if (key == "usb") View.VISIBLE else View.GONE
+        val shown = (if (key == "share") share else usbScreen).root
+        shown.alpha = 0f
+        shown.animate().alpha(1f).setDuration(160).start()
         switchMode.text = if (key == "share") t("USB connect", "USB ile bağlan") else t("Share", "Paylaş")
     }
 
@@ -304,9 +324,12 @@ class MainActivity : Activity() {
         wifiLine.visibility = if (s.ssid.isEmpty()) View.GONE else View.VISIBLE
 
         val err = shareError(s.error)
+        share.power.label = t("Stop", "Durdur")
+        share.title.setTextColor(if (s.on && err != null) c.red else c.text)
         when {
             !s.on -> {
                 share.power.look = PowerButton.Look.OFF
+                share.power.label = t("Share", "Paylaş")
                 share.title.text = t("Tap to share", "Paylaşmak için dokun")
                 share.sub.text = note.ifEmpty {
                     t("Your PC uses this phone's internet over Wi-Fi. The phone opens every connection itself.",
@@ -332,8 +355,8 @@ class MainActivity : Activity() {
             else -> {
                 share.power.look = PowerButton.Look.ON
                 share.title.text = t("Waiting for the PC", "Bilgisayar bekleniyor")
-                share.sub.text = t("In TelTun on the PC choose Wi-Fi and type this code.",
-                    "Bilgisayardaki TelTun'da Wi-Fi'ı seç ve bu kodu yaz.")
+                share.sub.text = t("In SuperSIM on the PC choose Wi-Fi and type this code.",
+                    "Bilgisayardaki SuperSIM'de Wi-Fi'ı seç ve bu kodu yaz.")
                 share.speedRow.visibility = View.GONE
             }
         }
@@ -344,10 +367,10 @@ class MainActivity : Activity() {
         e.isEmpty() -> null
         e == "wifi-off" -> t("Turn on Wi-Fi (it does not need to join a network). Sharing goes on by itself.",
             "Wi-Fi'ı aç (bir ağa bağlanması gerekmez). Paylaşım kendisi devam eder.")
-        e == "direct:permission" -> t("TelTun needs the Nearby devices permission to open its Wi-Fi.",
-            "TelTun'un Wi-Fi açabilmesi için Yakındaki cihazlar izni gerekli.")
-        e.startsWith("direct:") -> t("The phone could not open its Wi-Fi. Turn Wi-Fi off and on, and the hotspot off if it is on. TelTun keeps trying.",
-            "Telefon Wi-Fi'ını açamadı. Wi-Fi'ı kapatıp aç, etkin nokta açıksa kapat. TelTun denemeye devam eder.") + " (${e.removePrefix("direct:")})"
+        e == "direct:permission" -> t("SuperSIM needs the Nearby devices permission to open its Wi-Fi.",
+            "SuperSIM'in Wi-Fi açabilmesi için Yakındaki cihazlar izni gerekli.")
+        e.startsWith("direct:") -> t("The phone could not open its Wi-Fi. Turn Wi-Fi off and on, and the hotspot off if it is on. SuperSIM keeps trying.",
+            "Telefon Wi-Fi'ını açamadı. Wi-Fi'ı kapatıp aç, etkin nokta açıksa kapat. SuperSIM denemeye devam eder.") + " (${e.removePrefix("direct:")})"
         else -> e
     }
 
@@ -411,12 +434,14 @@ class MainActivity : Activity() {
         when (Tel.state) {
             "connected" -> {
                 s.power.look = PowerButton.Look.ON
+                s.power.label = t("Disconnect", "Kes")
                 s.title.text = t("Connected", "Bağlı")
                 s.sub.text = Tel.detail.ifEmpty { t("USB tunnel is open.", "USB tüneli açık.") }
                 speeds(s, Tel.down, Tel.up)
             }
             "connecting", "linked" -> {
                 s.power.look = PowerButton.Look.BUSY
+                s.power.label = t("Wait", "Bekle")
                 s.title.text = t("Connecting…", "Bağlanıyor…")
                 val st = stepText[Tel.step]
                 s.sub.text = when {
@@ -430,6 +455,7 @@ class MainActivity : Activity() {
             }
             else -> {
                 s.power.look = PowerButton.Look.OFF
+                s.power.label = t("Connect", "Bağlan")
                 s.title.text = t("Tap to connect", "Bağlanmak için dokun")
                 val e = errText[Tel.err]
                 s.sub.text = when {
@@ -508,7 +534,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val ACTION_USB_PERMISSION = "app.teltun.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "app.supersim.USB_PERMISSION"
         private const val REQ_VPN = 7
         private const val REQ_SHARE = 8
     }

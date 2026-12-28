@@ -19,10 +19,10 @@ import (
 	"github.com/sagernet/sing/common/uot"
 	"golang.org/x/net/proxy"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
-const path = "/data/local/tmp/teltun-linktest"
+const path = "/data/local/tmp/supersim-linktest"
 
 var adbExe, serial string
 

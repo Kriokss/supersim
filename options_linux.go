@@ -8,7 +8,7 @@ import (
 // Linux: no system blur, so the page paints its own solid background.
 func platformOptions(o *options.App) {
 	o.Linux = &linux.Options{
-		ProgramName:      "teltun",
+		ProgramName:      "supersim",
 		WebviewGpuPolicy: linux.WebviewGpuPolicyOnDemand,
 	}
 }

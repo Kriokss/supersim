@@ -12,7 +12,7 @@ import (
 )
 
 // RunHelper is the privileged side of startTun on Linux and macOS: it
-// creates the TelTun card and keeps it until the app drops the control link.
+// creates the SuperSIM card and keeps it until the app drops the control link.
 // main() calls it when the binary is started with --tun-helper.
 func RunHelper(args []string) int {
 	fs := flag.NewFlagSet("tun-helper", flag.ContinueOnError)

@@ -3,13 +3,13 @@ node_modules
 frontend/dist/*
 !frontend/dist/gitkeep
 # made by build.ps1
-assets/phone/teltun-*
+assets/phone/supersim-*
 assets/adb/*
 !assets/adb/README.md
 frontend/package.json.md5
 
 # made by build-android.ps1
-internal/droid/phone/teltun-*
+internal/droid/phone/supersim-*
 android/app/libs/
 android/.gradle/
 android/**/build/

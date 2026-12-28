@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds TelTun for Linux or macOS (the OS you run it on).
+# Builds SuperSIM for Linux or macOS (the OS you run it on).
 # Needs Go 1.25+, Node.js, the Wails CLI
 # (go install github.com/wailsapp/wails/v2/cmd/wails@latest)
 # and on Linux: libgtk-3-dev, libwebkit2gtk-4.1-dev (or -4.0-dev), pkg-config.
@@ -20,7 +20,7 @@ fi
 
 for a in arm64 arm amd64; do
   CGO_ENABLED=0 GOOS=linux GOARCH=$a GOARM=7 \
-    go build -trimpath -ldflags '-s -w' -o "assets/phone/teltun-$a" ./cmd/teltun-phone
+    go build -trimpath -ldflags '-s -w' -o "assets/phone/supersim-$a" ./cmd/supersim-phone
 done
 
 # sing-box needs these tags and -checklinkname=0 (see its release/LDFLAGS).

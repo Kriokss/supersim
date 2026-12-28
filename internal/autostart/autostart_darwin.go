@@ -11,7 +11,7 @@ import (
 
 func plistPath() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "Library", "LaunchAgents", "com.teltun.fixed.plist")
+	return filepath.Join(home, "Library", "LaunchAgents", "com.supersim.app.plist")
 }
 
 func Enabled() bool {
@@ -28,7 +28,7 @@ func Enable() error {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.teltun.fixed</string>
+  <key>Label</key><string>com.supersim.app</string>
   <key>ProgramArguments</key><array><string>%s</string><string>--tray</string></array>
   <key>RunAtLoad</key><true/>
 </dict>

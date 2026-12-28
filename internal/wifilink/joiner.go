@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
 // wifiState is what the PC's Wi-Fi card is doing.

@@ -1,8 +1,8 @@
-// adbtest drives a phone or emulator with TelTun's own adb client (no adb
+// adbtest drives a phone or emulator with SuperSIM's own adb client (no adb
 // program) over TCP, the same wire protocol the Android app uses over USB:
 // handshake, push the helper, start it, open the link and go online.
 //
-//	go run ./cmd/adbtest -addr 127.0.0.1:5601 -bin assets/phone/teltun-amd64
+//	go run ./cmd/adbtest -addr 127.0.0.1:5601 -bin assets/phone/supersim-amd64
 package main
 
 import (
@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/yamux"
 	"golang.org/x/net/proxy"
 
-	"teltun/internal/adbusb"
-	"teltun/internal/wire"
+	"supersim/internal/adbusb"
+	"supersim/internal/wire"
 )
 
 type tcpTransport struct{ net.Conn }
@@ -33,9 +33,9 @@ func (d linkDialer) Dial(network, addr string) (net.Conn, error) { return d.s.Op
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:5601", "adbd TCP address (emulator: console port + 1)")
-	bin := flag.String("bin", "assets/phone/teltun-amd64", "phone helper binary")
+	bin := flag.String("bin", "assets/phone/supersim-amd64", "phone helper binary")
 	keyDir := flag.String("key", "", "folder with adbkey (default ~/.android)")
-	apk := flag.String("apk", "", "install this APK, start TelTun and exit")
+	apk := flag.String("apk", "", "install this APK, start SuperSIM and exit")
 	shot := flag.String("shot", "", "save a screenshot (PNG) to this file and exit")
 	shCmd := flag.String("sh", "", "run one shell command, print its output and exit")
 	flag.Parse()
@@ -49,7 +49,7 @@ func main() {
 	key, err := adbusb.LoadKey(*keyDir)
 	must(err)
 	t0 := time.Now()
-	conn, err := adbusb.Connect(tcpTransport{c}, key, "teltun@adbtest",
+	conn, err := adbusb.Connect(tcpTransport{c}, key, "supersim@adbtest",
 		func() { fmt.Println("-> allow the key on the device") }, time.Minute)
 	must(err)
 	fmt.Printf("connected in %v: model=%q\n", time.Since(t0).Round(time.Millisecond), conn.Prop("ro.product.model"))
@@ -57,8 +57,8 @@ func main() {
 	if *apk != "" {
 		b, err := os.ReadFile(*apk)
 		must(err)
-		must(conn.Push(b, "/data/local/tmp/teltun.apk", 0o644))
-		out, _ := conn.Shell("pm install -r /data/local/tmp/teltun.apk && am start -n app.teltun/.MainActivity")
+		must(conn.Push(b, "/data/local/tmp/supersim.apk", 0o644))
+		out, _ := conn.Shell("pm install -r /data/local/tmp/supersim.apk && am start -n app.supersim/.MainActivity")
 		fmt.Println(strings.TrimSpace(out))
 		return
 	}
@@ -85,10 +85,10 @@ func main() {
 	data, err := os.ReadFile(*bin)
 	must(err)
 	t0 = time.Now()
-	must(conn.Push(data, "/data/local/tmp/teltun", 0o755))
+	must(conn.Push(data, "/data/local/tmp/supersim", 0o755))
 	fmt.Printf("push %.1f MB in %v\n", float64(len(data))/1e6, time.Since(t0).Round(time.Millisecond))
 
-	helper, err := conn.Open("shell:exec /data/local/tmp/teltun")
+	helper, err := conn.Open("shell:exec /data/local/tmp/supersim")
 	must(err)
 	line, _ := bufio.NewReader(helper).ReadString('\n')
 	fmt.Println("helper:", strings.TrimSpace(line))
@@ -121,7 +121,7 @@ func main() {
 	defer cancel()
 	<-ctx.Done()
 	helper.Close()
-	conn.Shell("pkill -f /data/local/tmp/teltun")
+	conn.Shell("pkill -f /data/local/tmp/supersim")
 }
 
 func must(err error) {

@@ -1,4 +1,4 @@
-package app.teltun
+package app.supersim
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -18,8 +18,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import app.teltun.mobile.Mobile
-import app.teltun.mobile.ShareLog
+import app.supersim.mobile.Mobile
+import app.supersim.mobile.ShareLog
 
 /**
  * Share mode: this phone serves a PC over Wi-Fi. The PC's connections are
@@ -90,15 +90,15 @@ class ShareService : Service(), ShareLog {
     private fun startInForeground() {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "TelTun", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "SuperSIM", NotificationManager.IMPORTANCE_LOW))
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, ShareService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE)
         val n = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this))
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("TelTun")
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle("SuperSIM")
             .setContentText(Share.t(this, "Sharing this phone's internet over Wi-Fi", "Bu telefonun interneti Wi-Fi ile paylaşılıyor"))
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, Share.t(this, "Stop", "Durdur"), stop).build())
@@ -114,12 +114,12 @@ class ShareService : Service(), ShareLog {
     /** Keep the CPU and the Wi-Fi radio awake while a PC uses the phone. */
     private fun holdLocks() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "teltun:share").apply { acquire() }
+        wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "supersim:share").apply { acquire() }
         val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         @Suppress("DEPRECATION")
         val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
-        wifiLock = wm.createWifiLock(mode, "teltun:share").apply { acquire() }
-        mcast = wm.createMulticastLock("teltun:discovery").apply { acquire() } // lets broadcasts in
+        wifiLock = wm.createWifiLock(mode, "supersim:share").apply { acquire() }
+        mcast = wm.createMulticastLock("supersim:discovery").apply { acquire() } // lets broadcasts in
     }
 
     // ---------- Wi-Fi Direct ----------
@@ -276,8 +276,8 @@ class ShareService : Service(), ShareLog {
     }
 
     companion object {
-        const val ACTION_STOP = "app.teltun.SHARE_STOP"
-        const val SSID = "DIRECT-TT-TelTun" // = wire.WifiSSID on the PC
+        const val ACTION_STOP = "app.supersim.SHARE_STOP"
+        const val SSID = "DIRECT-SS-SuperSIM" // = wire.WifiSSID on the PC
         private const val CHANNEL = "share"
         private const val NOTE_ID = 7
     }

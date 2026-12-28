@@ -14,7 +14,7 @@ func entryPath() string {
 	if err != nil {
 		dir = filepath.Join(os.Getenv("HOME"), ".config")
 	}
-	return filepath.Join(dir, "autostart", "teltun.desktop")
+	return filepath.Join(dir, "autostart", "supersim.desktop")
 }
 
 func Enabled() bool {
@@ -30,10 +30,10 @@ func Enable() error {
 	q := `"` + strings.ReplaceAll(exe, `"`, `\"`) + `"`
 	entry := fmt.Sprintf(`[Desktop Entry]
 Type=Application
-Name=TelTun
-Comment=Start TelTun at sign-in
+Name=SuperSIM
+Comment=Start SuperSIM at sign-in
 Exec=%s --tray
-Icon=teltun
+Icon=supersim
 Terminal=false
 X-GNOME-Autostart-enabled=true
 `, q)

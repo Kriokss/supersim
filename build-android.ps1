@@ -1,4 +1,4 @@
-# Builds the Android / ChromeOS app: build\bin\TelTun.apk
+# Builds the Android / ChromeOS app: build\bin\SuperSIM.apk
 # Needs Go 1.25+, gomobile (go install golang.org/x/mobile/cmd/gomobile@latest),
 # JDK 17+, and the Android SDK with an NDK (Android Studio installs the SDK;
 # add the NDK from its SDK Manager).
@@ -18,7 +18,7 @@ $env:GOOS = 'linux'
 foreach ($a in @('arm64', 'arm', 'amd64')) {
   $env:GOARCH = $a
   $env:GOARM = '7'
-  go build -trimpath -ldflags '-s -w' -o "internal/droid/phone/teltun-$a" ./cmd/teltun-phone
+  go build -trimpath -ldflags '-s -w' -o "internal/droid/phone/supersim-$a" ./cmd/supersim-phone
   if ($LASTEXITCODE) { exit 1 }
 }
 Remove-Item Env:GOOS, Env:GOARCH, Env:GOARM, Env:CGO_ENABLED
@@ -26,7 +26,7 @@ Remove-Item Env:GOOS, Env:GOARCH, Env:GOARM, Env:CGO_ENABLED
 # Go engine -> Java library. x86_64 for Intel/AMD Chromebooks, arm64 for the rest.
 New-Item -ItemType Directory -Force android/app/libs | Out-Null
 gomobile bind '-target=android/arm64,android/amd64' -androidapi 26 -tags with_gvisor -trimpath `
-  -ldflags '-s -w' -javapkg app.teltun -o android/app/libs/teltun.aar ./mobile
+  -ldflags '-s -w' -javapkg app.supersim -o android/app/libs/supersim.aar ./mobile
 if ($LASTEXITCODE) { exit 1 }
 
 Push-Location android
@@ -36,5 +36,5 @@ try {
 } finally { Pop-Location }
 
 New-Item -ItemType Directory -Force build/bin | Out-Null
-Copy-Item android/app/build/outputs/apk/release/app-release.apk build/bin/TelTun.apk -Force
-Write-Host "Done: build\bin\TelTun.apk"
+Copy-Item android/app/build/outputs/apk/release/app-release.apk build/bin/SuperSIM.apk -Force
+Write-Host "Done: build\bin\SuperSIM.apk"

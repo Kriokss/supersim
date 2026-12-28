@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"teltun/internal/phonesrv"
-	"teltun/internal/wire"
+	"supersim/internal/phonesrv"
+	"supersim/internal/wire"
 )
 
 // Share mode: this phone serves a PC over Wi-Fi (the phone's local hotspot,

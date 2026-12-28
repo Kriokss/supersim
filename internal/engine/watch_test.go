@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"teltun/internal/phonesrv"
+	"supersim/internal/phonesrv"
 )
 
 // fakePhone serves links on addr like the phone app; stop drops it all.

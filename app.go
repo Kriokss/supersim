@@ -14,10 +14,10 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"teltun/internal/autostart"
-	"teltun/internal/engine"
-	"teltun/internal/hotspot"
-	"teltun/internal/settings"
+	"supersim/internal/autostart"
+	"supersim/internal/engine"
+	"supersim/internal/hotspot"
+	"supersim/internal/settings"
 )
 
 // App is what the web UI can call (bound by Wails).
@@ -25,7 +25,7 @@ type App struct {
 	ctx      context.Context
 	eng      *engine.Engine
 	tray     *tray
-	quitting atomic.Bool // set when TelTun should really exit, not hide
+	quitting atomic.Bool // set when SuperSIM should really exit, not hide
 
 	mu       sync.Mutex
 	settings settings.Settings
@@ -70,7 +70,7 @@ func (a *App) startup(ctx context.Context) {
 		a.mu.Unlock()
 		runtime.EventsEmit(ctx, "lost")
 	}
-	a.eng.Logf("TelTun %s started", version)
+	a.eng.Logf("SuperSIM %s started", version)
 	go a.deviceLoop()
 }
 

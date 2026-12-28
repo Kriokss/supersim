@@ -41,25 +41,25 @@ func ReadyLine(line string) bool {
 	return len(f) >= 2 && f[1] == "ready"
 }
 
-// Wi-Fi mode: the TelTun app on the phone listens on its Wi-Fi side.
+// Wi-Fi mode: the SuperSIM app on the phone listens on its Wi-Fi side.
 const (
 	WifiPort      = 47101 // TCP: the link
 	DiscoveryPort = 47102 // UDP: "where is the phone?"
 
-	DiscoverAsk   = "TELTUN?"
-	DiscoverReply = "TELTUN"
+	DiscoverAsk   = "SUPERSIM?"
+	DiscoverReply = "SUPERSIM"
 
-	// A Wi-Fi link starts with "TELTUN <code>\n"; the phone answers
+	// A Wi-Fi link starts with "SUPERSIM <code>\n"; the phone answers
 	// "OK\n" (then yamux starts) or "NO\n" (wrong code, link closed).
-	AuthPrefix = "TELTUN "
+	AuthPrefix = "SUPERSIM "
 	AuthOK     = "OK"
 	AuthBad    = "NO"
 )
 
 // The phone app opens a Wi-Fi Direct group with this name, and the code
-// (8 digits) is both its Wi-Fi password and the TelTun code. The PC needs
+// (8 digits) is both its Wi-Fi password and the SuperSIM code. The PC needs
 // only the code: it joins this Wi-Fi by itself.
 const (
-	WifiSSID = "DIRECT-TT-TelTun"
+	WifiSSID = "DIRECT-SS-SuperSIM"
 	CodeLen  = 8
 )

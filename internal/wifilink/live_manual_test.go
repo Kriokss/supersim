@@ -1,6 +1,6 @@
 //go:build manual
 
-// Live test against a real TelTun phone app sharing over Wi-Fi:
+// Live test against a real SuperSIM phone app sharing over Wi-Fi:
 //
 //	ADDR=192.168.x.y:47101 CODE=123456 go test -tags manual -run TestLive -v ./internal/wifilink
 package wifilink
@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/yamux"
 	"golang.org/x/net/proxy"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
 type sessDialer struct{ s *yamux.Session }

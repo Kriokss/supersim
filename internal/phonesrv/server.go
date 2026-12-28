@@ -1,10 +1,10 @@
-// Package phonesrv is the phone side of TelTun: it accepts the PC's single
+// Package phonesrv is the phone side of SuperSIM: it accepts the PC's single
 // multiplexed link and serves every stream in it as a SOCKS5 session (UDP as
 // sing's UDP-over-TCP). Every outgoing connection is opened by the phone, so
 // to the network the traffic looks like ordinary phone traffic.
 //
 // Two programs use it: the helper that runs over adb (USB, loopback only)
-// and the TelTun Android app on the phone (Wi-Fi, guarded by a code).
+// and the SuperSIM Android app on the phone (Wi-Fi, guarded by a code).
 package phonesrv
 
 import (
@@ -27,7 +27,7 @@ import (
 	M "github.com/sagernet/sing/common/metadata"
 	"github.com/sagernet/sing/common/uot"
 
-	"teltun/internal/wire"
+	"supersim/internal/wire"
 )
 
 type Server struct {
@@ -107,7 +107,7 @@ func (s *Server) serveLink(c net.Conn) {
 	}
 }
 
-// auth checks the first line of a Wi-Fi link: "TELTUN <code>".
+// auth checks the first line of a Wi-Fi link: "SUPERSIM <code>".
 func (s *Server) auth(c net.Conn) bool {
 	if s.badCodes.Load() >= maxBadCodes {
 		return false // locked: someone is guessing
@@ -361,7 +361,7 @@ func (c *errCount) report(every time.Duration, logf func(string, ...any)) {
 }
 
 // Answer replies to Wi-Fi discovery probes on pc until it is closed: a PC
-// that sends wire.DiscoverAsk gets "TELTUN <port> <version> <name>".
+// that sends wire.DiscoverAsk gets "SUPERSIM <port> <version> <name>".
 func Answer(pc net.PacketConn, tcpPort int, name string) error {
 	b := make([]byte, 64)
 	for {

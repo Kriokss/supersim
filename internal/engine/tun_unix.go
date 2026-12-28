@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// startTun creates the TelTun card. Creating a network card needs root, so
+// startTun creates the SuperSIM card. Creating a network card needs root, so
 // unless we already are root, the same binary is started again as a small
 // privileged helper (--tun-helper). The window and adb stay unprivileged.
 func startTun(socksPort int, blockQUIC bool, exclude ...string) (io.Closer, error) {

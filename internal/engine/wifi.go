@@ -8,11 +8,11 @@ import (
 
 	"github.com/hashicorp/yamux"
 
-	"teltun/internal/wifilink"
-	"teltun/internal/wire"
+	"supersim/internal/wifilink"
+	"supersim/internal/wire"
 )
 
-// Wi-Fi mode: the TelTun app on the phone serves the link over Wi-Fi
+// Wi-Fi mode: the SuperSIM app on the phone serves the link over Wi-Fi
 // instead of adb over USB. Everything after the link (SOCKS inside yamux,
 // sing-box card, watchdog) is the same.
 
@@ -27,7 +27,7 @@ func (e *Engine) ConnectWifi(addr, code string, blockQUIC bool) error {
 	})
 }
 
-// FindPhones lists TelTun phone apps sharing on the local Wi-Fi.
+// FindPhones lists SuperSIM phone apps sharing on the local Wi-Fi.
 func FindPhones() ([]wifilink.Phone, error) { return wifilink.Discover(1500 * time.Millisecond) }
 
 func (e *Engine) connectWifi(addr, code string, blockQUIC bool) error {

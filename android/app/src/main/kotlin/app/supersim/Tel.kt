@@ -1,9 +1,9 @@
-package app.teltun
+package app.supersim
 
 import android.os.Handler
 import android.os.Looper
-import app.teltun.mobile.Listener
-import app.teltun.mobile.Mobile
+import app.supersim.mobile.Listener
+import app.supersim.mobile.Mobile
 
 /** App-wide tunnel state shared by the screen and the VPN service. */
 object Tel : Listener {

@@ -2,11 +2,11 @@ import * as Go from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import { t, setLang, getLang, apply } from './i18n';
 
-const SOURCE_URL = 'https://github.com/Kriokss/teltun-fixed';
+const SOURCE_URL = 'https://github.com/Kriokss/SuperSIM';
 const STEPS_USB = ['stepPrepare', 'stepDevice', 'stepPush', 'stepPhone', 'stepLink', 'stepTest', 'stepTun'];
 const STEPS_WIFI = ['stepFind', 'stepJoin', 'stepLink', 'stepTest', 'stepTun'];
 const wifiMode = () => settings.mode === 'wifi';
-let phones = []; // TelTun phone apps found on the Wi-Fi
+let phones = []; // SuperSIM phone apps found on the Wi-Fi
 
 const $ = (id) => document.getElementById(id);
 let settings = {};
@@ -49,10 +49,40 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
 $('btnMin').onclick = () => Go.Minimise();
 $('btnClose').onclick = () => (settings.closeToTray ? Go.Hide() : Go.Quit());
 
+// ---------- theme ----------
+const root = document.documentElement;
+function themeTitle() {
+  const label = t(root.dataset.theme === 'light' ? 'themeDark' : 'themeLight');
+  $('btnTheme').title = label;
+  $('btnTheme').setAttribute('aria-label', label);
+}
+$('btnTheme').onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('theme', root.dataset.theme); } catch (e) { /* not kept, still switched */ }
+  themeTitle(); renderStats(); // the charts take their colors from the theme
+};
+
+// ---------- sidebar ----------
+// Closed, it shows only the icons; their names move to the tooltips.
+function renderSide() {
+  const open = root.dataset.side !== 'closed';
+  const b = $('sideToggle');
+  b.title = t(open ? 'sideClose' : 'sideOpen');
+  b.setAttribute('aria-label', b.title);
+  b.setAttribute('aria-expanded', open);
+  document.querySelectorAll('.nav').forEach(n => { n.title = open ? '' : n.textContent.trim(); });
+  $('sideState').title = open ? '' : $('sideState').textContent;
+}
+$('sideToggle').onclick = () => {
+  root.dataset.side = root.dataset.side === 'closed' ? 'open' : 'closed';
+  try { localStorage.setItem('side', root.dataset.side); } catch (e) { /* not kept, still switched */ }
+  renderSide();
+};
+
 // ---------- language ----------
 function useLang(l, save = true) {
   setLang(l);
-  apply();
+  apply(); themeTitle(); renderSide();
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === getLang()));
   renderStatus(); renderDevices(); renderHotspot();
   if (save) { settings.language = getLang(); Go.SaveSettings(settings); }
@@ -78,6 +108,7 @@ function renderStatus() {
   $('sideState').textContent = t(key);
   $('statePill').dataset.s = s;
   $('sideState').dataset.s = s;
+  renderSide();
 
   // idle: show the phone that is ready, or say none is found
   let readyName = '', idleSub;
@@ -202,7 +233,8 @@ function renderDevices() {
 $('deviceSel').onchange = (e) => { settings.device = e.target.value; Go.SaveSettings(settings); };
 
 // ---------- speed charts ----------
-function drawChart(canvas, data, c1, c2) {
+function drawChart(canvas, data, colorVar) {
+  const color = getComputedStyle(root).getPropertyValue(colorVar).trim();
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
@@ -212,24 +244,20 @@ function drawChart(canvas, data, c1, c2) {
   const max = Math.max(1, ...data) * 1.15;
   const step = w / (data.length - 1);
   const pts = data.map((v, i) => [i * step, h - (v / max) * (h - 4) - 2]);
-  const grad = ctx.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, c1); grad.addColorStop(1, c2);
-  const fill = ctx.createLinearGradient(0, 0, 0, h);
-  fill.addColorStop(0, c2 + '55'); fill.addColorStop(1, c2 + '00');
   ctx.beginPath();
   pts.forEach(([x, y], i) => {
     if (!i) ctx.moveTo(x, y);
     else { const [px, py] = pts[i - 1]; const mx = (px + x) / 2; ctx.bezierCurveTo(mx, py, mx, y, x, y); }
   });
-  ctx.strokeStyle = grad; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-  ctx.fillStyle = fill; ctx.fill();
+  ctx.globalAlpha = 0.14; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1;
 }
 function renderStats() {
   $('downVal').textContent = fmtMbps(stats.down);
   $('upVal').textContent = fmtMbps(stats.up);
-  drawChart($('downChart'), hist.down, '#22d3ee', '#6366f1');
-  drawChart($('upChart'), hist.up, '#a855f7', '#ec4899');
+  drawChart($('downChart'), hist.down, '--accent');
+  drawChart($('upChart'), hist.up, '--muted');
   if (status.state === 'connected') {
     $('fData').textContent = fmtBytes(stats.totalDown + stats.totalUp);
     $('fConn').textContent = stats.streams;
@@ -238,7 +266,7 @@ function renderStats() {
 setInterval(() => {
   if (status.state === 'connected' && status.since) $('fUp').textContent = fmtDur(Date.now() / 1000 - status.since);
 }, 1000);
-window.addEventListener('resize', renderStats);
+new ResizeObserver(renderStats).observe($('downChart')); // window or sidebar changed
 
 // ---------- hotspot ----------
 let reveal = false;
@@ -303,7 +331,6 @@ function addLog(line) {
 $('logsCopy').onclick = () => { copyText($('logs').textContent); toast(t('copied')); };
 $('logsOpen').onclick = () => Go.OpenLogFolder();
 $('abSource').onclick = () => Go.OpenURL(SOURCE_URL);
-$('btnSpeedtest').onclick = () => Go.OpenURL('https://www.speedtest.net/');
 
 // ---------- events from Go ----------
 EventsOn('status', (s) => {

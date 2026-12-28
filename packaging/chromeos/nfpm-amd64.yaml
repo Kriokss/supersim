@@ -1,22 +1,22 @@
 # ChromeOS installer: double-click in Files -> "Install with Linux".
-# It installs TelTun.apk on the Chromebook's Android side (see postinst.sh).
-name: teltun-chromeos
+# It installs SuperSIM.apk on the Chromebook's Android side (see postinst.sh).
+name: supersim-chromeos
 arch: amd64
 platform: linux
 version: ${VERSION}
 section: net
 maintainer: Kriokss <Kriokss@users.noreply.github.com>
 description: |
-  Installs TelTun for ChromeOS: your phone's mobile internet for the whole
+  Installs SuperSIM for ChromeOS: your phone's mobile internet for the whole
   Chromebook over USB. Needs "Develop Android apps > ADB debugging" on.
-homepage: https://github.com/Kriokss/teltun-fixed
+homepage: https://github.com/Kriokss/SuperSIM
 license: GPL-3.0
 
 contents:
-  - src: build/bin/TelTun.apk
-    dst: /opt/teltun-chromeos/TelTun.apk
+  - src: build/bin/SuperSIM.apk
+    dst: /opt/supersim-chromeos/SuperSIM.apk
   - src: assets/adb/linux/adb
-    dst: /opt/teltun-chromeos/adb
+    dst: /opt/supersim-chromeos/adb
     file_info: { mode: 0755 }
 scripts:
   postinstall: packaging/chromeos/postinst.sh

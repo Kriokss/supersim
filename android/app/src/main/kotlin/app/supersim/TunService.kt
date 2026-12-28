@@ -1,8 +1,8 @@
-package app.teltun
+package app.supersim
 
 import android.content.Intent
 import android.net.VpnService
-import app.teltun.mobile.Mobile
+import app.supersim.mobile.Mobile
 
 /**
  * The VPN. On a Chromebook, an Android VPN carries the traffic of the whole
@@ -17,7 +17,7 @@ class TunService : VpnService() {
             return START_NOT_STICKY
         }
         val pfd = Builder()
-            .setSession("TelTun")
+            .setSession("SuperSIM")
             .addAddress("172.19.0.1", 30)
             .addRoute("0.0.0.0", 0)
             .addDnsServer("1.1.1.1")
@@ -44,7 +44,7 @@ class TunService : VpnService() {
     }
 
     override fun onRevoke() {
-        // Another VPN took over, or the user turned TelTun off in settings.
+        // Another VPN took over, or the user turned SuperSIM off in settings.
         Tel.disconnect()
         stopSelf()
     }
@@ -55,6 +55,6 @@ class TunService : VpnService() {
     }
 
     companion object {
-        const val ACTION_STOP = "app.teltun.STOP"
+        const val ACTION_STOP = "app.supersim.STOP"
     }
 }
