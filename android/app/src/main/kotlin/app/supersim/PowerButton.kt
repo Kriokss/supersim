@@ -29,7 +29,8 @@ class PowerButton(ctx: Context, private val c: Palette) : View(ctx) {
     private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 17 * ctx.resources.displayMetrics.scaledDensity
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        typeface = Typeface.DEFAULT_BOLD
+        isFakeBoldText = true // some phones (Xiaomi) swap in a font without a bold weight
     }
     private val box = RectF()
 

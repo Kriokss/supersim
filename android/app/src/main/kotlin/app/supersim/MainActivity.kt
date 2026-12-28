@@ -53,11 +53,9 @@ class MainActivity : Activity() {
     }
 
     private lateinit var usb: UsbManager
-    private lateinit var switchMode: TextView
     private lateinit var c: Palette
     private val share = Screen()
     private val usbScreen = Screen()
-    private var mode = "share"
 
     // share screen extras
     private lateinit var codeView: TextView
@@ -85,10 +83,10 @@ class MainActivity : Activity() {
         val filter = IntentFilter(ACTION_USB_PERMISSION)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(permReceiver, filter, RECEIVER_NOT_EXPORTED)
         else registerReceiver(permReceiver, filter)
-        // A Chromebook (or anything without a SIM) starts in USB mode.
+        // A Chromebook (or anything without a SIM) uses USB mode, a phone shares.
         val isPhone = packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
             !packageManager.hasSystemFeature("org.chromium.arc")
-        show(savedInstanceState?.getString("mode") ?: if (intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED || !isPhone) "usb" else "share")
+        show(if (isPhone) "share" else "usb")
         render()
         renderShare()
         main.post(statsTick)
@@ -97,11 +95,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (note.isNotEmpty() && wifiOn()) { note = ""; renderShare() }
-    }
-
-    override fun onSaveInstanceState(out: Bundle) {
-        super.onSaveInstanceState(out)
-        out.putString("mode", mode)
     }
 
     override fun onDestroy() {
@@ -125,7 +118,7 @@ class MainActivity : Activity() {
     private fun text(size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         textSize = size
         setTextColor(color)
-        if (bold) setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
+        if (bold) { typeface = Typeface.DEFAULT_BOLD; paint.isFakeBoldText = true }
     }
 
     private fun lp(top: Int = 0, w: Int = LinearLayout.LayoutParams.MATCH_PARENT) =
@@ -153,18 +146,8 @@ class MainActivity : Activity() {
         }
 
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(ImageView(this).apply { setImageResource(R.drawable.ic_logo) },
-            LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(10) })
         head.addView(text(20f, c.text, true).apply { text = "SuperSIM" },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        switchMode = text(14f, c.text, true).apply {
-            background = card(8)
-            gravity = Gravity.CENTER
-            minHeight = dp(40)
-            setPadding(dp(14), 0, dp(14), 0)
-            setOnClickListener { show(if (mode == "share") "usb" else "share") }
-        }
-        head.addView(switchMode)
         head.addView(ImageView(this).apply {
             setImageResource(if (c.dark) R.drawable.ic_sun else R.drawable.ic_moon)
             imageTintList = ColorStateList.valueOf(c.text)
@@ -271,13 +254,8 @@ class MainActivity : Activity() {
     }
 
     private fun show(key: String) {
-        mode = key
         (share.root.parent as View).visibility = if (key == "share") View.VISIBLE else View.GONE
         (usbScreen.root.parent as View).visibility = if (key == "usb") View.VISIBLE else View.GONE
-        val shown = (if (key == "share") share else usbScreen).root
-        shown.alpha = 0f
-        shown.animate().alpha(1f).setDuration(160).start()
-        switchMode.text = if (key == "share") t("USB connect", "USB ile bağlan") else t("Share", "Paylaş")
     }
 
     private fun mbps(bps: Double) = String.format(Locale.US, "%.1f", bps * 8 / 1e6)
