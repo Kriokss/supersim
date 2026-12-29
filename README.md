@@ -2,6 +2,8 @@
 
 # SuperSIM
 
+> Unlock your unlimited data plan to its full potential
+
 Use your Android phone's mobile data on your Windows PC, over a USB cable or straight over Wi-Fi.
 
 Both apps have a light and a dark theme, in English and Turkish.
