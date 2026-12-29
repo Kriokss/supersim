@@ -2,7 +2,7 @@
 
 # SuperSIM
 
-> Unlock your unlimited data plan to its full potential
+<img src="docs/tagline.png" width="840" alt="Unlock your unlimited data plan to its full potential">
 
 Use your Android phone's mobile data on your Windows PC, over a USB cable or straight over Wi-Fi.
 
