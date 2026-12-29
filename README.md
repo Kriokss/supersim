@@ -4,9 +4,7 @@
 
 <h3 align="center">“Unlock your unlimited data plan to its full potential”</h3>
 
-Use your Android phone's mobile data on your Windows PC, over a USB cable or straight over Wi-Fi.
-
-Both apps have a light and a dark theme, in English and Turkish.
+<p align="center">Use your Android phone's mobile data on your Windows PC, over a USB cable or straight over Wi-Fi.</p>
 
 <p align="center">
   <img src="docs/home.png" width="32%" alt="Home page while connected, with download and upload speed">
