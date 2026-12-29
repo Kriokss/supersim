@@ -8,6 +8,12 @@ Use your Android phone's mobile data on your Windows PC, over a USB cable or str
 
 Both apps have a light and a dark theme, in English and Turkish.
 
+<p align="center">
+  <img src="docs/home.png" width="32%" alt="Home page while connected, with download and upload speed">
+  <img src="docs/hotspot.png" width="32%" alt="Hotspot page">
+  <img src="docs/settings.png" width="32%" alt="Settings page">
+</p>
+
 ## How Wi-Fi mode stays reliable
 
 - The phone app moves on to another channel when the first one does not open.
