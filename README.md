@@ -40,6 +40,48 @@ Leave USB tethering and the phone's hotspot off. The first connection can take u
 2. Plug in the cable and allow the PC when the phone asks.
 3. On the PC, choose **USB** and press **Connect**.
 
+## How it works
+
+SuperSIM is a layer 3 tunnel on the PC that ends in a userspace SOCKS5 server on the phone. Everything in between travels through a single multiplexed TCP connection.
+
+### 1. Capture
+
+The PC app starts an embedded sing-box instance, which creates a virtual TUN adapter (`172.19.0.1/30`, MTU 9000). With `auto_route` and `strict_route` it becomes the default route, so IP traffic from every program enters the tunnel without per-app proxy settings.
+
+- DNS queries are detected by protocol sniffing, hijacked, and resolved over TCP through the tunnel, IPv4 only.
+- QUIC (UDP 443) can be rejected on purpose. Browsers then fall back to TCP, which avoids running one congestion-controlled protocol inside another.
+- In Wi-Fi mode the phone's own address gets a `/32` route exclusion. Without it, the tunnel would try to carry itself.
+
+### 2. Encapsulation
+
+Each captured flow becomes a SOCKS5 session, and each session becomes one yamux stream inside the shared link. Datagrams are framed with UDP-over-TCP v2, so games and calls use the same path.
+
+| Parameter | Value |
+|---|---|
+| Stream window | 16 MiB |
+| Accept backlog | 1024 streams |
+| Keepalive interval | 10 s |
+| Stream open timeout | 15 s |
+
+The large window keeps the link full despite its round-trip time. A single connection is used because many parallel adb streams stall over USB.
+
+### 3. Transport
+
+| | USB | Wi-Fi |
+|---|---|---|
+| Carrier | `adb forward` to a loopback socket | Wi-Fi Direct group owned by the phone, 5 GHz preferred |
+| Phone endpoint | `127.0.0.1:1081` | TCP `47101` |
+| Discovery | adb device list | UDP broadcast on `47102` |
+| Authentication | adb key pairing | 8-digit code, compared in constant time |
+
+In Wi-Fi mode the code is also the network's passphrase. Ten wrong attempts lock the server until sharing is restarted.
+
+### 4. Egress
+
+The phone unpacks every stream and opens a new TCP or UDP socket to the real destination from its own network stack. Packets are not routed or NATed from the PC: the PC's connection ends in the tunnel, and the phone starts its own. Half-closed connections are dropped after 60 seconds of silence, so they do not hold sockets or carrier NAT entries.
+
+Replies take the same path back: socket, yamux stream, SOCKS5 session, TUN adapter, program.
+
 ## If something goes wrong
 
 The PC app writes a log to `%LOCALAPPDATA%\SuperSIM\supersim.log`. The phone app has a **Logs** section on its main screen.
