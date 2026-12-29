@@ -1,8 +1,8 @@
-<img src="build/appicon-256.png" width="96" alt="SuperSIM icon">
+<p align="center"><img src="build/appicon-256.png" width="96" alt="SuperSIM icon"></p>
 
-# SuperSIM
+<h1 align="center">SuperSIM</h1>
 
-<img src="docs/tagline.png" width="840" alt="Unlock your unlimited data plan to its full potential">
+<h3 align="center">“Unlock your unlimited data plan to its full potential”</h3>
 
 Use your Android phone's mobile data on your Windows PC, over a USB cable or straight over Wi-Fi.
 
