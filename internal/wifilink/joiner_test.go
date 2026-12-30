@@ -84,3 +84,19 @@ func TestOwnAddressIsReleasedWhenWifiDrops(t *testing.T) {
 		t.Errorf("removes %d connects %d, want 1 and 2", f.removes, f.connects)
 	}
 }
+
+func TestForceJoinsAgain(t *testing.T) {
+	f := &fakeCard{}
+	j := f.joiner()
+	run(t, j, 0, 0)
+	f.st, f.onWifi = wifiUp, true // on the Wi-Fi as far as the card knows
+	run(t, j, 2, 60)
+	if f.connects != 1 {
+		t.Fatalf("asked %d times while joined, want 1", f.connects)
+	}
+	j.force()
+	run(t, j, 62, 80)
+	if f.connects != 2 {
+		t.Errorf("asked %d times after force, want 2", f.connects)
+	}
+}

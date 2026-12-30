@@ -32,11 +32,13 @@ type tray struct {
 	ready                       bool
 	state                       engine.State
 	lang                        string
+	changed                     chan struct{} // wakes paint
 	show, toggle, hotspot, quit *systray.MenuItem
 }
 
 func startTray(a *App) *tray {
-	t := &tray{state: engine.Idle, lang: a.Settings().Language}
+	t := &tray{state: engine.Idle, lang: a.Settings().Language, changed: make(chan struct{}, 1)}
+	go t.paint()
 	go func() {
 		goruntime.LockOSThread()
 		systray.Run(func() { t.onReady(a) }, nil)
@@ -56,7 +58,7 @@ func (t *tray) onReady(a *App) {
 	t.quit = systray.AddMenuItem("", "")
 	t.ready = true
 	t.mu.Unlock()
-	t.update(t.state, t.lang)
+	t.update("", "")
 
 	go func() {
 		for {
@@ -81,20 +83,39 @@ func (t *tray) onReady(a *App) {
 	}()
 }
 
+// update shows a new state and language (empty: unchanged). It never waits
+// for Windows to paint the icon, so the tunnel cannot get stuck on it.
 func (t *tray) update(state engine.State, lang string) {
 	if t == nil {
 		return
 	}
 	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.state = state
+	if state != "" {
+		t.state = state
+	}
 	if lang != "" {
 		t.lang = lang
 	}
-	if !t.ready {
-		return
+	t.mu.Unlock()
+	select {
+	case t.changed <- struct{}{}:
+	default:
 	}
-	tx, ok := trayText[t.lang]
+}
+
+func (t *tray) paint() {
+	for range t.changed {
+		t.mu.Lock()
+		ready, state, lang := t.ready, t.state, t.lang
+		t.mu.Unlock()
+		if ready {
+			t.draw(state, lang)
+		}
+	}
+}
+
+func (t *tray) draw(state engine.State, lang string) {
+	tx, ok := trayText[lang]
 	if !ok {
 		tx = trayText["en"]
 	}

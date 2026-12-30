@@ -44,6 +44,7 @@ func run(action, ssid, pass string) (Info, error) {
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out
+	cmd.WaitDelay = 2 * time.Second
 	err := cmd.Run()
 
 	var info Info

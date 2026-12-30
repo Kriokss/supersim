@@ -18,6 +18,7 @@
   <div class="brand">
     <img src="./src/logo.svg" alt="" class="brand-logo"/>
     <span class="brand-name">SuperSIM</span>
+    <span class="brand-ver" id="brandVer"></span>
   </div>
   <div class="tb-actions" style="--wails-draggable:no-drag">
     <div class="lang-switch" role="group" aria-label="Language">
@@ -214,7 +215,12 @@
           <div><span class="muted" data-i18n="abVersion"></span><b id="abVer"></b></div>
           <div><span class="muted" data-i18n="abLicense"></span><b>GPL-3.0</b></div>
         </div>
-        <button class="btn primary" id="abSource" data-i18n="abSource"></button>
+        <div class="about-actions">
+          <button class="btn primary" id="upBtn"></button>
+          <button class="btn" id="abSource" data-i18n="abSource"></button>
+        </div>
+        <div class="up-bar" id="upBar" hidden><span id="upFill"></span></div>
+        <p class="up-text" id="upText" role="status"></p>
         <div class="credits">
           <span class="muted" data-i18n="abCredits"></span>
           <span>sing-box · yamux · Wails · Android platform-tools</span>

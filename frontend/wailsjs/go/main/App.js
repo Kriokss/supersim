@@ -71,3 +71,11 @@ export function Toggle() {
 export function Cancel() {
   return window["go"]["main"]["App"]["Cancel"]();
 }
+
+export function CheckUpdate() {
+  return window["go"]["main"]["App"]["CheckUpdate"]();
+}
+
+export function InstallUpdate() {
+  return window["go"]["main"]["App"]["InstallUpdate"]();
+}

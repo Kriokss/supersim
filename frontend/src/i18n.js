@@ -73,6 +73,15 @@ export const dict = {
     setApplyNext: 'Takes effect on the next connect.',
 
     abTitle: 'About', abDesc: 'Share your phone\'s mobile data with your Windows PC over USB or Wi-Fi.',
+    upCheck: 'Check for updates', upChecking: 'Checking…', upNow: 'Update now', upOpen: 'Open download page',
+    upLatest: 'You have the newest version.',
+    upFound: 'SuperSIM {v} is available.', upFoundOn: 'SuperSIM {v} is available. The tunnel drops for a moment, then connects again by itself.',
+    upLoading: 'Downloading… {p}%', upRestart: 'Restarting SuperSIM…',
+    upErrOffline: 'GitHub could not be reached. Check your internet and try again.',
+    upErrDamaged: 'The download was damaged, so it was not installed. Try again.',
+    upErrWrite: 'The SuperSIM file could not be replaced. Move it to another folder and try again.',
+    upErrStart: 'The new version did not start, so this one was kept.',
+    upErrFile: 'This update has to be downloaded by hand.',
     abVersion: 'Version', abLicense: 'License', abSource: 'Source code',
     abCredits: 'Built with',
 
@@ -150,6 +159,15 @@ export const dict = {
     setApplyNext: 'Sonraki bağlantıda geçerli olur.',
 
     abTitle: 'Hakkında', abDesc: 'Telefonun mobil verisini USB veya Wi-Fi ile Windows bilgisayarla paylaş.',
+    upCheck: 'Güncellemeleri denetle', upChecking: 'Denetleniyor…', upNow: 'Şimdi güncelle', upOpen: 'İndirme sayfasını aç',
+    upLatest: 'En yeni sürümü kullanıyorsun.',
+    upFound: 'SuperSIM {v} çıktı.', upFoundOn: 'SuperSIM {v} çıktı. Tünel kısa süre kesilir, sonra kendiliğinden yeniden bağlanır.',
+    upLoading: 'İndiriliyor… %{p}', upRestart: 'SuperSIM yeniden başlatılıyor…',
+    upErrOffline: 'GitHub\'a ulaşılamadı. İnternetini kontrol edip tekrar dene.',
+    upErrDamaged: 'İndirilen dosya bozuktu, bu yüzden kurulmadı. Tekrar dene.',
+    upErrWrite: 'SuperSIM dosyası değiştirilemedi. Başka bir klasöre taşıyıp tekrar dene.',
+    upErrStart: 'Yeni sürüm açılmadı, bu yüzden bu sürüm korundu.',
+    upErrFile: 'Bu güncelleme elle indirilmeli.',
     abVersion: 'Sürüm', abLicense: 'Lisans', abSource: 'Kaynak kod',
     abCredits: 'Kullanılanlar',
 

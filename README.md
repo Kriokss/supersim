@@ -28,7 +28,7 @@ Both files are on the [releases page](https://github.com/Kriokss/SuperSIM/releas
 | Windows 10 / 11 | the `.exe`, runs without installing and asks for admin rights |
 | Android 8 or newer | the `.apk`, only needed for Wi-Fi mode |
 
-Use the same version of both apps. SuperSIM does not connect to TelTun, the app it was made from.
+The PC app updates itself: About, then **Check for updates**. The phone app is still at 1.4.0 and works with every PC version from 1.4.0 on. SuperSIM does not connect to TelTun, the app it was made from.
 
 ## Connect over Wi-Fi
 

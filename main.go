@@ -4,6 +4,8 @@ package main
 import (
 	"embed"
 	"os"
+	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -16,7 +18,10 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-var version = "1.4.0"
+// instanceID lets only one SuperSIM run at a time.
+const instanceID = "supersim-6c1e0a52"
+
+var version = "1.5.0"
 
 func main() {
 	// Linux/macOS: the same binary, started as root, makes the SuperSIM card.
@@ -24,15 +29,24 @@ func main() {
 		os.Exit(engine.RunHelper(os.Args[2:]))
 	}
 
-	startHidden := false
+	startHidden, resume := false, false
 	for _, a := range os.Args[1:] {
 		if a == "--tray" {
 			startHidden = true
 		}
+		if a == argReconnect {
+			resume = true
+		}
+		if pid, ok := strings.CutPrefix(a, argAfterUpdate); ok {
+			waitForExit(pid, quitWithin+5*time.Second)
+		}
 	}
 
+	waitForQuitting(quitWithin + 3*time.Second)
+	endFrozen()
+
 	app := NewApp()
-	app.tray = startTray(app)
+	app.resume = resume
 
 	opts := &options.App{
 		Title:            "SuperSIM",
@@ -48,7 +62,7 @@ func main() {
 		OnShutdown:       app.shutdown,
 		OnBeforeClose:    app.beforeClose,
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "supersim-6c1e0a52",
+			UniqueId: instanceID,
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) {
 				runtime.WindowShow(app.ctx)
 				runtime.WindowUnminimise(app.ctx)

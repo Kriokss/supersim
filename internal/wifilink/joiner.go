@@ -34,6 +34,7 @@ type joiner struct {
 	asked   time.Time // last connect request
 	upSince time.Time // on the Wi-Fi without an address since
 	ownAddr bool      // we set the address
+	forced  bool      // ask again even though the card says it is joined
 	logf    func(string, ...any)
 
 	// The system calls, replaced in tests.
@@ -60,7 +61,16 @@ func (j *joiner) log(format string, a ...any) {
 func (j *joiner) reset(logf func(string, ...any)) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	j.asked, j.upSince, j.logf = time.Time{}, time.Time{}, logf
+	j.asked, j.upSince, j.forced, j.logf = time.Time{}, time.Time{}, false, logf
+}
+
+// force makes the next step ask for the Wi-Fi again even when the card says
+// it is on it: after the phone went out of reach the card can keep the old
+// connection and address while nothing gets through.
+func (j *joiner) force() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.forced = true
 }
 
 func (j *joiner) quiet() {
@@ -78,6 +88,14 @@ func (j *joiner) isUp() bool {
 func (j *joiner) step(code string, now time.Time) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	if j.forced {
+		j.release()
+		if err := j.connect(wire.WifiSSID, code); err != nil {
+			return err
+		}
+		j.forced, j.asked, j.upSince = false, now, time.Time{}
+		return nil
+	}
 	if j.ownAddr {
 		if j.state() == wifiUp {
 			return nil

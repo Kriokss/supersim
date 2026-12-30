@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -18,7 +19,12 @@ import (
 	"supersim/internal/engine"
 	"supersim/internal/hotspot"
 	"supersim/internal/settings"
+	"supersim/internal/update"
+	"supersim/internal/wifilink"
 )
+
+// quitWithin is how long a normal quit may take.
+const quitWithin = 8 * time.Second
 
 // App is what the web UI can call (bound by Wails).
 type App struct {
@@ -26,13 +32,19 @@ type App struct {
 	eng      *engine.Engine
 	tray     *tray
 	quitting atomic.Bool // set when SuperSIM should really exit, not hide
+	updating atomic.Bool
+	resume   bool // started by an update that took the tunnel down
 
 	mu       sync.Mutex
 	settings settings.Settings
 	devices  []engine.Device
-	manual   bool // user pressed Disconnect; do not auto-reconnect
-	retry    int  // connects tried since a Wi-Fi link dropped
-	lost     bool // link dropped by itself; reconnect when phone is back
+	release  update.Release // the newest, from CheckUpdate
+	manual   bool           // user pressed Disconnect; do not auto-reconnect
+	retry    int            // failed connects since a link dropped
+	nextTry  time.Time      // no automatic connect before this
+	lost     bool           // link dropped by itself; reconnect when phone is back
+	// recovering is set from a drop until a connect works or the user stops it.
+	recovering bool
 }
 
 type Snapshot struct {
@@ -51,6 +63,9 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// Not earlier: a second SuperSIM ends before this, and must not leave a
+	// tray icon without a window.
+	a.tray = startTray(a)
 	// Logout, shutdown, kill or Ctrl+C: really quit instead of hiding.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
@@ -66,11 +81,15 @@ func (a *App) startup(ctx context.Context) {
 	a.eng.OnLog = func(l string) { runtime.EventsEmit(ctx, "log", l) }
 	a.eng.OnLost = func() {
 		a.mu.Lock()
-		a.lost = true
+		a.lost, a.recovering, a.retry, a.nextTry = true, true, 0, time.Time{}
 		a.mu.Unlock()
 		runtime.EventsEmit(ctx, "lost")
 	}
 	a.eng.Logf("SuperSIM %s started", version)
+	if a.resume { // as after a drop: go on until it works
+		a.lost, a.recovering = true, true
+	}
+	go cleanUpdate()
 	go a.deviceLoop()
 }
 
@@ -120,8 +139,8 @@ func (a *App) deviceLoop() {
 						ready = true
 					}
 				}
-				want := (first && s.AutoConnect) || (s.AutoReconnect && !manual && a.peekLost())
-				if ready && want {
+				want := (first && (s.AutoConnect || a.resume)) || (s.AutoReconnect && !manual && a.peekLost())
+				if ready && want && a.retryDue() {
 					a.wasLost()
 					a.Connect()
 				}
@@ -144,36 +163,54 @@ func (a *App) wifiLoopStep(first bool) {
 	a.mu.Lock()
 	manual := a.manual
 	a.mu.Unlock()
-	want := (first && s.AutoConnect) || (s.AutoReconnect && !manual && a.peekLost())
+	want := (first && (s.AutoConnect || a.resume)) || (s.AutoReconnect && !manual && a.peekLost())
 	// No phone in sight is fine: Connect joins the phone's Wi-Fi by itself.
-	if s.WifiCode != "" && want {
-		if a.wasLost() {
-			a.mu.Lock()
-			a.retry++
-			a.mu.Unlock()
-		}
-		a.Connect()
+	if s.WifiCode == "" || !want || !a.retryDue() {
+		return
+	}
+	// Each try takes the PC off its own Wi-Fi for a moment. After a few, only
+	// go on while there is no other Wi-Fi to lose, or the phone is in sight.
+	if len(phones) == 0 && a.tries() >= wifiRetries && wifilink.OnOtherWifi() {
+		return
+	}
+	a.wasLost()
+	a.Connect()
+}
+
+const (
+	wifiRetries = 3                // tries that may take the PC off another Wi-Fi
+	retryPause  = 10 * time.Second // between automatic tries
+)
+
+// connected notes how a connect ended. After a drop, failed tries go on
+// until one works, the user steps in, or the phone refuses the code.
+func (a *App) connected(err error) {
+	if errors.Is(err, engine.ErrBusy) {
+		return // another connect is running; that one counts
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if err == nil || a.manual || strings.Contains(err.Error(), "errWrongCode") {
+		a.recovering, a.lost, a.retry = false, false, 0
+		return
+	}
+	if a.recovering {
+		a.lost = true
+		a.retry++
+		a.nextTry = time.Now().Add(retryPause)
 	}
 }
 
-// wifiRetries is how often a dropped Wi-Fi link is tried again. Each try
-// takes the PC off its own Wi-Fi for a moment, so it must end.
-const wifiRetries = 3
-
-// connected notes how a connect ended: after a drop, a failed try is
-// followed by another one until wifiRetries is reached.
-func (a *App) connected(err error, wifi bool) {
+func (a *App) retryDue() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if err == nil || a.manual || !wifi {
-		a.retry = 0
-		return
-	}
-	if a.retry > 0 && a.retry < wifiRetries && !strings.Contains(err.Error(), "errWrongCode") {
-		a.lost = true
-	} else {
-		a.retry = 0
-	}
+	return !time.Now().Before(a.nextTry)
+}
+
+func (a *App) tries() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.retry
 }
 
 func (a *App) peekLost() bool {
@@ -193,6 +230,7 @@ func (a *App) wasLost() bool {
 // ---- bound methods ----
 
 func (a *App) Snapshot() Snapshot {
+	auto := autostart.Enabled() // runs a program: not under the lock
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return Snapshot{
@@ -200,7 +238,7 @@ func (a *App) Snapshot() Snapshot {
 		OS:        goruntime.GOOS,
 		Status:    a.eng.Status(),
 		Settings:  a.settings,
-		Autostart: autostart.Enabled(),
+		Autostart: auto,
 		Devices:   a.devices,
 		Logs:      a.eng.Logs(),
 	}
@@ -253,7 +291,7 @@ func (a *App) Connect() {
 		} else {
 			err = a.eng.Connect(s.Device, s.BlockQUIC)
 		}
-		a.connected(err, s.Mode == "wifi")
+		a.connected(err)
 		// In Wi-Fi mode the PC's Wi-Fi card holds the link to the phone; its
 		// own hotspot would move the card's channel and drop that link.
 		if err == nil && s.HotspotWithTun && s.Mode != "wifi" {
@@ -338,6 +376,16 @@ func (a *App) Hide() {
 func (a *App) Minimise() { runtime.WindowMinimise(a.ctx) }
 
 func (a *App) Quit() {
-	a.quitting.Store(true)
+	if a.quitting.Swap(true) {
+		return
+	}
+	markQuitting()
+	go func() {
+		// Whatever hangs, SuperSIM ends. Windows removes its network card
+		// together with the process.
+		time.Sleep(quitWithin)
+		a.eng.DumpStuck("quit takes too long, ending now")
+		killSelf()
+	}()
 	runtime.Quit(a.ctx)
 }

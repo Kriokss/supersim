@@ -17,3 +17,6 @@ export function Snapshot():Promise<any>;
 export function Toggle():Promise<any>;
 
 export function Cancel():Promise<void>;
+
+export function CheckUpdate():Promise<any>;
+export function InstallUpdate():Promise<string>;

@@ -165,6 +165,7 @@ func (e *Engine) healWifi(l *link, stop <-chan struct{}) error {
 	e.mu.Unlock()
 	var sess *yamux.Session
 	var lastJoin time.Time
+	silent := time.Now() // on the phone's Wi-Fi without an answer since
 	for end := time.Now().Add(wifiHealFor); ; {
 		var err error
 		if sess, err = dialWifi(addr, code); err == nil {
@@ -172,6 +173,14 @@ func (e *Engine) healWifi(l *link, stop <-chan struct{}) error {
 		}
 		if errors.Is(err, wifilink.ErrWrongCode) || time.Now().After(end) {
 			return err
+		}
+		if !wifilink.OnPhoneWifi() {
+			silent = time.Now()
+		} else if time.Since(silent) > wifilink.SilentFor {
+			silent = time.Now()
+			e.Logf("the phone stays silent, joining its Wi-Fi again")
+			wifilink.ForceRejoin()
+			lastJoin = time.Time{}
 		}
 		if time.Since(lastJoin) > wifiRejoinIn {
 			lastJoin = time.Now()

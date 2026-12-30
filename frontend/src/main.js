@@ -84,7 +84,7 @@ function useLang(l, save = true) {
   setLang(l);
   apply(); themeTitle(); renderSide();
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === getLang()));
-  renderStatus(); renderDevices(); renderHotspot();
+  renderStatus(); renderDevices(); renderHotspot(); renderUpdate();
   if (save) { settings.language = getLang(); Go.SaveSettings(settings); }
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => useLang(b.dataset.lang)));
@@ -332,12 +332,51 @@ $('logsCopy').onclick = () => { copyText($('logs').textContent); toast(t('copied
 $('logsOpen').onclick = () => Go.OpenLogFolder();
 $('abSource').onclick = () => Go.OpenURL(SOURCE_URL);
 
+// ---------- updates ----------
+// step: idle, checking, latest, found, loading, restart, error
+let up = { step: 'idle' };
+const setUp = (u) => { up = u; renderUpdate(); };
+function renderUpdate() {
+  const busy = up.step === 'checking' || up.step === 'loading' || up.step === 'restart';
+  const found = !!up.version; // from the check until the restart
+  $('upBtn').disabled = busy;
+  $('upBtn').textContent = t(up.step === 'checking' ? 'upChecking' : found ? (up.auto ? 'upNow' : 'upOpen') : 'upCheck');
+  $('upBar').hidden = up.step !== 'loading' && up.step !== 'restart';
+  const p = up.step === 'restart' ? 100 : up.total > 0 ? Math.floor(up.done * 100 / up.total) : 0;
+  $('upFill').style.width = p + '%';
+  const key = {
+    latest: 'upLatest', loading: 'upLoading', restart: 'upRestart', error: up.error,
+    found: up.auto && status.state === 'connected' ? 'upFoundOn' : 'upFound',
+  }[up.step];
+  $('upText').textContent = key ? t(key).replace('{v}', up.version).replace('{p}', p) : '';
+  $('upText').classList.toggle('bad', up.step === 'error');
+}
+$('upBtn').onclick = async () => {
+  const { version, auto } = up;
+  if (version && !auto) return Go.OpenURL(SOURCE_URL + '/releases/latest');
+  if (version) {
+    setUp({ step: 'loading', version, auto, done: 0, total: 0 });
+    const error = await Go.InstallUpdate();
+    // No error: SuperSIM is about to restart.
+    if (error) setUp({ step: 'error', error, version, auto: auto && error !== 'upErrFile' });
+    return;
+  }
+  setUp({ step: 'checking' });
+  const r = await Go.CheckUpdate();
+  if (r.error) setUp({ step: 'error', error: r.error });
+  else setUp(r.newer ? { step: 'found', version: r.version, auto: r.auto } : { step: 'latest' });
+};
+EventsOn('update', (e) => {
+  if (up.step !== 'loading') return;
+  setUp(e.done < 0 ? { ...up, step: 'restart' } : { ...up, done: e.done, total: e.total });
+});
+
 // ---------- events from Go ----------
 EventsOn('status', (s) => {
   if (s.state === 'connected' && status.state !== 'connected') {
     hist.down.fill(0); hist.up.fill(0);
   }
-  status = s; renderStatus();
+  status = s; renderStatus(); renderUpdate();
   if (s.state === 'idle' && connectAfterIdle) { connectAfterIdle = false; doneSteps.clear(); Go.Connect(); }
 });
 EventsOn('stats', (s) => {
@@ -387,6 +426,7 @@ EventsOn('hotspot', (h) => { hotspot = h; renderHotspot(); });
   status = snap.status;
   devices = snap.devices || [];
   $('abVer').textContent = snap.version;
+  $('brandVer').textContent = snap.version;
   $('autostart').checked = snap.autostart;
   document.querySelectorAll('[data-set]').forEach(el => { el.checked = !!settings[el.dataset.set]; });
   $('hsSsidIn').value = settings.hotspotSsid || '';

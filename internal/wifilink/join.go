@@ -37,6 +37,18 @@ func Rejoin(code string) error {
 	return join.step(code, time.Now())
 }
 
+// ForceRejoin makes the next Rejoin ask for the phone's Wi-Fi again even if
+// the PC seems to be on it.
+func ForceRejoin() { join.force() }
+
+// OnOtherWifi reports whether the PC is on a working Wi-Fi that is not the
+// phone's: joining the phone would take that one away.
+func OnOtherWifi() bool { return cardState() == wifiElse }
+
+// SilentFor is how long the phone may stay silent on a joined Wi-Fi before
+// the PC joins it again.
+const SilentFor = 12 * time.Second
+
 // ErrNoWifi means the PC could not join the phone's Wi-Fi.
 var ErrNoWifi = errors.New("phone Wi-Fi not joined")
 
@@ -69,9 +81,10 @@ func JoinAndFind(code string, wait time.Duration, abort <-chan struct{}, logf fu
 	join.reset(logf)
 	defer join.quiet()
 	lastErr, logged := ErrNoWifi, ""
+	var silent time.Time // joined with an address, but no answer since
 	for end := time.Now().Add(wait); time.Now().Before(end); {
 		if err := Rejoin(code); err != nil {
-			lastErr = err
+			lastErr, silent = err, time.Time{}
 		} else {
 			if ps, err := Discover(1500 * time.Millisecond); err == nil && len(ps) > 0 {
 				return ps, nil
@@ -79,6 +92,13 @@ func JoinAndFind(code string, wait time.Duration, abort <-chan struct{}, logf fu
 			switch {
 			case OnPhoneWifi():
 				lastErr = errors.New("joined, but no answer from the phone app")
+				if silent.IsZero() {
+					silent = time.Now()
+				} else if time.Since(silent) > SilentFor {
+					silent = time.Time{}
+					logf("wifi join: the phone stays silent, joining again")
+					join.force()
+				}
 			case join.isUp():
 				lastErr = errors.New("joined, but the phone gave no address yet")
 			default:

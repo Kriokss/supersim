@@ -66,6 +66,7 @@ func (e *Engine) runAdb(serial string, timeout time.Duration, args ...string) (s
 	cmd := hidden(exec.CommandContext(ctx, e.adbPath, args...))
 	cmd.Stdout = &out
 	cmd.Stderr = &out
+	cmd.WaitDelay = 2 * time.Second // the adb server it may start keeps the pipe open
 	err := cmd.Run()
 	return strings.TrimSpace(out.String()), err
 }

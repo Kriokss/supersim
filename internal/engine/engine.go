@@ -113,7 +113,11 @@ type Engine struct {
 func New() *Engine {
 	e := &Engine{status: Status{State: Idle}}
 	os.MkdirAll(DataDir(), 0o755)
-	e.logFile, _ = os.OpenFile(filepath.Join(DataDir(), "supersim.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	// Keep the log of the run before: after a restart it is the only trace
+	// of what went wrong.
+	logPath := filepath.Join(DataDir(), "supersim.log")
+	os.Rename(logPath, filepath.Join(DataDir(), "supersim-previous.log"))
+	e.logFile, _ = os.OpenFile(logPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	return e
 }
 
@@ -154,6 +158,9 @@ func (e *Engine) setStatus(f func(*Status)) {
 		e.OnStatus(s)
 	}
 }
+
+// ErrBusy means a connect was asked for while the engine was not idle.
+var ErrBusy = errors.New("busy")
 
 // errCancelled ends a connect the user stopped with Cancel.
 var errCancelled = errors.New("cancelled")
@@ -257,14 +264,16 @@ func (e *Engine) run(connect func() error) error {
 	e.mu.Lock()
 	if e.status.State != Idle {
 		e.mu.Unlock()
-		return errors.New("busy")
+		return ErrBusy
 	}
 	e.status = Status{State: Connecting}
 	e.abort, e.aborting = make(chan struct{}), false
 	e.mu.Unlock()
 	e.setStatus(func(*Status) {})
 
+	slow := time.AfterFunc(slowConnect, func() { e.dump("connect takes too long") })
 	err := connect()
+	slow.Stop()
 	e.mu.Lock()
 	cancelled := e.aborting
 	e.abort, e.aborting = nil, false
@@ -721,14 +730,16 @@ func (e *Engine) teardown() {
 	if stop != nil {
 		close(stop)
 	}
-	wifilink.Normal()
+	// None of these may keep the app from going idle: a step that hangs (a
+	// network driver that does not answer) is left behind.
+	e.within(5*time.Second, "wifi normal", wifilink.Normal)
 	if b != nil {
-		b.Close() // removes the SuperSIM card and its routes
+		e.within(10*time.Second, "close card", func() { b.Close() }) // removes the SuperSIM card and its routes
 	}
 	if l != nil {
-		l.close()
+		e.within(5*time.Second, "close link", l.close)
 	}
-	wifilink.Release()
+	e.within(5*time.Second, "wifi release", wifilink.Release)
 	if ph != nil && ph.Process != nil {
 		ph.Process.Kill()
 		ph.Wait()
@@ -740,6 +751,37 @@ func (e *Engine) teardown() {
 		e.adb(5*time.Second, "shell", "pkill -9 -f "+phonePath)
 	}
 }
+
+// slowConnect is longer than any healthy connect, joining the Wi-Fi included.
+const slowConnect = 3 * time.Minute
+
+// within runs f, but waits for it no longer than d. It reports whether f
+// ended in time.
+func (e *Engine) within(d time.Duration, what string, f func()) bool {
+	done := make(chan struct{})
+	go func() { defer close(done); f() }()
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-done:
+		return true
+	case <-t.C:
+		e.dump(what + " hangs, going on without it")
+		return false
+	}
+}
+
+// dump logs what, and writes to supersim-stuck.log where everything stands.
+func (e *Engine) dump(what string) {
+	e.Logf("%s", what)
+	b := make([]byte, 1<<20)
+	b = b[:goruntime.Stack(b, true)]
+	head := time.Now().Format("2006-01-02 15:04:05") + "  " + what + "\n\n"
+	os.WriteFile(filepath.Join(DataDir(), "supersim-stuck.log"), append([]byte(head), b...), 0o644)
+}
+
+// DumpStuck is dump for the app: quitting did not end in time.
+func (e *Engine) DumpStuck(what string) { e.dump(what) }
 
 // Shutdown is called when the app quits.
 func (e *Engine) Shutdown() {
