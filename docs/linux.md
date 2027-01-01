@@ -18,12 +18,12 @@ the installed package with a real phone (POCO X7 Pro).
 | Feature | Windows | Linux | State |
 |---|---|---|---|
 | USB mode | bundled adb | adb from `android-tools` | Tested, by phone: connect, browse, disconnect. Phone list and states: by hand |
-| Wi-Fi mode: find the phone, code check, link | | same code; also asks the router directly, as firewalls drop answers to a broadcast | Tested, `test-tunnel.sh`. Behind ufw a phone that is only another device on a shared Wi-Fi is not found |
-| Wi-Fi mode: join the phone's Wi-Fi | wlanapi | NetworkManager over D-Bus; the connection is not saved | Tested, `test-wifi.sh`. **Not tested** with a phone |
+| Wi-Fi mode: find the phone, code check, link | | same code; also asks the router directly, as firewalls drop answers to a broadcast | Tested, by phone and `test-tunnel.sh`. Behind ufw a phone that is only another device on a shared Wi-Fi is not found |
+| Wi-Fi mode: join the phone's Wi-Fi | wlanapi | NetworkManager over D-Bus; the connection is not saved | Tested, by phone (19 s from Connect to tunnel) and `test-wifi.sh` |
 | Own address when the phone gives none | IP Helper API | NetworkManager, running connection only | Tested, `test-wifi.sh` |
-| Low latency on Wi-Fi | no background scans, streaming mode | fixed access point, no power saving | **Not tested** (ping). Different: only when SuperSIM joined the Wi-Fi itself |
+| Low latency on Wi-Fi | no background scans, streaming mode | fixed access point, no power saving | By phone: ping 6 ms on average, 11 ms at most, over 15 pings; not compared with the settings off. Different: only when SuperSIM joined the Wi-Fi itself |
 | Virtual network card | in the app, which runs as admin | in a small root helper started with polkit | Tested, by phone with the real polkit, and `test-tunnel.sh` |
-| No password at each reconnect | admin once at start | polkit rule in the package | Tested, by phone: connects without asking. A second connect: **not tested** |
+| No password at each reconnect | admin once at start | polkit rule in the package | Tested, by phone: connects without asking, also the second time |
 | DNS through the phone | from the card | `/etc/resolv.conf` while connected, or systemd-resolved | Tested without systemd-resolved, by phone and `test-tunnel.sh` |
 | Block QUIC; UDP; IPv4 only | | same | Tested, `test-tunnel.sh` |
 | Own networks (printers, hotspot devices) stay reachable | | same | Tested, `test-tunnel.sh` |
