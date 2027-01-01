@@ -2,6 +2,9 @@ package assets
 
 import "embed"
 
+// HasADB: this build brings its own adb.
+const HasADB = true
+
 // FS holds Google's adb for Windows and the phone-side helper for each CPU.
 //
 //go:embed adb/windows/adb.exe adb/windows/AdbWinApi.dll adb/windows/AdbWinUsbApi.dll phone/*

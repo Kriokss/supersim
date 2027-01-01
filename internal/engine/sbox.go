@@ -21,9 +21,9 @@ import (
 	"github.com/sagernet/sing/common/json"
 )
 
-// boxLogDir overrides where sing-box writes its log, so the root helper
-// writes into the user's folder instead of root's.
-var boxLogDir string
+// boxLog overrides where sing-box writes its log: the root helper prints it,
+// and the app puts it into the file.
+var boxLog string
 
 // boxContext registers only what SuperSIM uses: a TUN inbound and a SOCKS
 // outbound. This keeps the exe much smaller than a full sing-box.
@@ -45,6 +45,15 @@ func boxContext() context.Context {
 
 const maxBoxLog = 5 << 20
 
+// boxLogFile returns the path of the sing-box log.
+func boxLogFile() string {
+	f := filepath.Join(DataDir(), "sing-box.log")
+	if st, err := os.Stat(f); err == nil && st.Size() > maxBoxLog {
+		os.Remove(f) // it is only appended to: start over when it is big
+	}
+	return f
+}
+
 // boxConfig builds the sing-box config: a virtual network card ("SuperSIM")
 // takes all PC traffic and sends it to the local SOCKS port, which feeds
 // the USB link. DNS also goes through the phone. exclude lists addresses
@@ -56,13 +65,9 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
 		// QUIC (UDP 443) over TCP is slow; browsers fall back to TCP.
 		quic = `,{"network":"udp","port":443,"action":"reject"}`
 	}
-	dir := boxLogDir
-	if dir == "" {
-		dir = DataDir()
-	}
-	logFile := filepath.Join(dir, "sing-box.log")
-	if st, err := os.Stat(logFile); err == nil && st.Size() > maxBoxLog {
-		os.Remove(logFile) // sing-box only appends: start over when it is big
+	logFile := boxLog
+	if logFile == "" {
+		logFile = boxLogFile()
 	}
 	logPath, _ := json.Marshal(logFile)
 	excl := ""

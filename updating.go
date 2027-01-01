@@ -31,6 +31,9 @@ type UpdateInfo struct {
 
 // CheckUpdate asks GitHub for the newest release.
 func (a *App) CheckUpdate() UpdateInfo {
+	if exe, err := programFile(); err == nil {
+		a.packaged.Store(update.SetProgram(exe))
+	}
 	r, err := update.Latest(context.Background())
 	if err != nil {
 		a.eng.Logf("update check: %v", err)
@@ -40,7 +43,7 @@ func (a *App) CheckUpdate() UpdateInfo {
 	a.release = r
 	a.mu.Unlock()
 	i := UpdateInfo{Version: r.Version, Newer: update.Newer(r.Version, version),
-		Auto: goruntime.GOOS == "windows" && r.URL != ""}
+		Auto: goruntime.GOOS != "darwin" && r.URL != ""}
 	a.eng.Logf("update check: newest is %s, this is %s", r.Version, version)
 	return i
 }
@@ -56,7 +59,7 @@ func (a *App) InstallUpdate() string {
 	a.mu.Lock()
 	r := a.release
 	a.mu.Unlock()
-	if !update.Newer(r.Version, version) || goruntime.GOOS != "windows" {
+	if !update.Newer(r.Version, version) || goruntime.GOOS == "darwin" {
 		return "upErrFile"
 	}
 	if err := a.installUpdate(r); err != nil {
@@ -77,16 +80,20 @@ func (a *App) InstallUpdate() string {
 }
 
 func (a *App) installUpdate(r update.Release) error {
-	exe, err := os.Executable()
+	exe, err := programFile()
 	if err != nil {
 		return err
 	}
-	if p, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = p
+	packaged, file := a.packaged.Load(), update.NewFile(exe)
+	if packaged {
+		file = update.PackageFile(engine.DataDir(), r)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			return err
+		}
 	}
 	a.eng.Logf("update: downloading %s", r.Version)
 	var last time.Time
-	err = update.Download(a.ctx, r, update.NewFile(exe), func(done, total int64) {
+	err = update.Download(a.ctx, r, file, func(done, total int64) {
 		if done != total && time.Since(last) < 150*time.Millisecond {
 			return
 		}
@@ -94,7 +101,7 @@ func (a *App) installUpdate(r update.Release) error {
 		runtime.EventsEmit(a.ctx, "update", map[string]int64{"done": done, "total": total})
 	})
 	if err != nil {
-		os.Remove(update.NewFile(exe))
+		os.Remove(file)
 		return err
 	}
 	a.eng.Logf("update: checksum is right, restarting as %s", r.Version)
@@ -103,19 +110,36 @@ func (a *App) installUpdate(r update.Release) error {
 	if a.eng.Status().State == engine.Connected {
 		args = append(args, argReconnect)
 	}
-	if err := update.Swap(exe, args...); err != nil {
+	if packaged {
+		if err := update.InstallPackage(file); err != nil {
+			return err
+		}
+		err = update.Start(exe, args...)
+	} else {
+		err = update.Swap(exe, args...)
+	}
+	if err != nil {
 		return err
 	}
 	a.Quit()
 	return nil
 }
 
+// programFile is this program on disk, links followed.
+func programFile() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if p, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = p
+	}
+	return exe, nil
+}
+
 // cleanUpdate removes the old exe once this one runs well.
 func cleanUpdate() {
-	if exe, err := os.Executable(); err == nil {
-		if p, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = p
-		}
+	if exe, err := programFile(); err == nil {
 		update.CleanUp(exe)
 	}
 }

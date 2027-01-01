@@ -174,6 +174,27 @@ export const dict = {
   },
 };
 
+// What reads differently on Linux.
+const linux = {
+  en: {
+    hsDesc: 'Share the tunnel with other devices over Wi-Fi, using NetworkManager.',
+    hsCustomDesc: 'Leave empty to keep the last ones.',
+    hsUnsupported: 'The hotspot needs NetworkManager and dnsmasq. Install both, then open this page again.',
+    setAutostart: 'Start at sign-in',
+    abDesc: 'Share your phone\'s mobile data with your Linux PC over USB or Wi-Fi.',
+    upErrWrite: 'The update was not installed. Logs shows the reason.',
+  },
+  tr: {
+    hsDesc: 'Tüneli Wi-Fi ile başka cihazlarla paylaş. NetworkManager kullanılır.',
+    hsCustomDesc: 'Boş bırakırsan son ayar kalır.',
+    hsUnsupported: 'Etkin nokta için NetworkManager ve dnsmasq gerekir. İkisini de kur, sonra bu sayfayı yeniden aç.',
+    setAutostart: 'Oturum açınca başlat',
+    abDesc: 'Telefonun mobil verisini USB veya Wi-Fi ile Linux bilgisayarla paylaş.',
+    upErrWrite: 'Güncelleme kurulmadı. Nedeni Kayıtlar sayfasında yazar.',
+  },
+};
+export function setOS(os) { if (os === 'linux') for (const l in linux) Object.assign(dict[l], linux[l]); }
+
 let lang = 'en';
 export function setLang(l) { lang = dict[l] ? l : 'en'; document.documentElement.lang = lang; }
 export function getLang() { return lang; }

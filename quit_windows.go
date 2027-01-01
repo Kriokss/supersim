@@ -92,3 +92,8 @@ func waitForExit(pid string, max time.Duration) {
 
 // killSelf ends the process at once; os.Exit can wait for a stuck library.
 func killSelf() { windows.TerminateProcess(windows.CurrentProcess(), 0) }
+
+// Only Linux needs these.
+func serveInstance(*App)        {}
+func waitDesktop(time.Duration) {}
+func hideToMinimise() bool      { return false }

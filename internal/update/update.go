@@ -46,11 +46,14 @@ var (
 // Release is the newest published version.
 type Release struct {
 	Version string
-	URL     string // of the exe; empty when there is none
+	URL     string // of the file for this system; empty when there is none
 	SHA256  string
 }
 
 var exeName = regexp.MustCompile(`(?i)^SuperSIM[\w.\-]*\.exe$`)
+
+// fileName matches the release file this system needs.
+var fileName = exeName
 
 // Newer reports whether version a comes after b ("1.10.0" after "1.9.2").
 func Newer(a, b string) bool {
@@ -122,7 +125,7 @@ func fromAPI(ctx context.Context) (Release, error) {
 	r := Release{Version: strings.TrimPrefix(j.Tag, "v")}
 	for _, a := range j.Assets {
 		sum, ok := strings.CutPrefix(a.Digest, "sha256:")
-		if ok && len(sum) == 64 && exeName.MatchString(a.Name) {
+		if ok && len(sum) == 64 && fileName.MatchString(a.Name) {
 			r.URL, r.SHA256 = a.URL, strings.ToLower(sum)
 			break
 		}
@@ -156,7 +159,7 @@ func fromSite(ctx context.Context) (Release, error) {
 	sc := bufio.NewScanner(io.LimitReader(resp.Body, 64<<10))
 	for sc.Scan() {
 		f := strings.Fields(sc.Text())
-		if len(f) == 2 && len(f[0]) == 64 && exeName.MatchString(f[1]) {
+		if len(f) == 2 && len(f[0]) == 64 && fileName.MatchString(f[1]) {
 			r.URL, r.SHA256 = base+f[1], strings.ToLower(f[0])
 			break
 		}

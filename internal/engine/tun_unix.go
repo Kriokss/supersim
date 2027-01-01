@@ -22,10 +22,50 @@ import (
 // unless we already are root, the same binary is started again as a small
 // privileged helper (--tun-helper). The window and adb stay unprivileged.
 func startTun(socksPort int, blockQUIC bool, exclude ...string) (io.Closer, error) {
+	exclude = offLink(exclude)
 	if os.Geteuid() == 0 {
-		return startBox(socksPort, blockQUIC, exclude...)
+		b, err := startBox(socksPort, blockQUIC, exclude...)
+		if err != nil {
+			return nil, err
+		}
+		return &withDNS{b, takeDNS()}, nil
 	}
 	return startHelper(socksPort, blockQUIC, exclude)
+}
+
+// offLink returns the addresses that are in none of this PC's own networks.
+// On Linux only those need an exclusion: own networks stay outside the card
+// anyway, except for DNS. An exclusion splits the card's default route into
+// many smaller ones, and those would take the own networks (printers,
+// devices on the hotspot) into the tunnel too.
+func offLink(ips []string) (off []string) {
+	if goruntime.GOOS != "linux" {
+		return ips
+	}
+	addrs, _ := net.InterfaceAddrs()
+	for _, s := range ips {
+		own, ip := false, net.ParseIP(s)
+		for _, a := range addrs {
+			if n, ok := a.(*net.IPNet); ok && n.Contains(ip) {
+				own = true
+			}
+		}
+		if !own {
+			off = append(off, s)
+		}
+	}
+	return off
+}
+
+// withDNS gives the PC its DNS servers back before the card goes away.
+type withDNS struct {
+	io.Closer
+	restore func()
+}
+
+func (w *withDNS) Close() error {
+	w.restore()
+	return w.Closer.Close()
 }
 
 type helper struct {
@@ -59,7 +99,7 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 	rand.Read(tok)
 	token := hex.EncodeToString(tok)
 	args := []string{"--tun-helper", "--ctl", ln.Addr().String(), "--token", token,
-		"--socks", strconv.Itoa(socksPort), "--log", DataDir()}
+		"--socks", strconv.Itoa(socksPort)}
 	if blockQUIC {
 		args = append(args, "--block-quic")
 	}
@@ -70,6 +110,10 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 	cmd, err := elevate(exe, args)
 	if err != nil {
 		return nil, err
+	}
+	if f, err := os.OpenFile(boxLogFile(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		cmd.Stderr = f // what sing-box logs
+		defer f.Close()
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, fail("errAuth", err)

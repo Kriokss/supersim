@@ -1,0 +1,48 @@
+# Maintainer: Kriokss <Kriokss@users.noreply.github.com>
+#
+# Builds the last commit of the checkout this file is in: run "makepkg -si"
+# here. For the AUR, once a release has the Linux files, use instead:
+#   source=("$pkgname::git+$url.git#tag=v$pkgver")
+pkgname=supersim
+pkgver=1.5.0
+pkgrel=1
+pkgdesc="Use your Android phone's mobile data on your PC, over USB or Wi-Fi"
+arch=('x86_64')
+url="https://github.com/Kriokss/supersim"
+license=('GPL-3.0-only')
+depends=('gtk3' 'webkit2gtk-4.1' 'glibc' 'libgcc' 'polkit' 'android-tools' 'networkmanager' 'dnsmasq' 'xdg-utils')
+makedepends=('git' 'go' 'nodejs' 'npm')
+optdepends=('polkit-gnome: asks for the password when updating from the app'
+            'waybar: a bar that shows the tray icon')
+options=('!debug')
+source=("$pkgname::git+file://$(git -C "$startdir" rev-parse --show-toplevel)")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname"
+  export GOPATH="$srcdir/go" GOFLAGS=-modcacherw
+  go mod download
+  (cd frontend && npm ci --cache "$srcdir/npm")
+}
+
+build() {
+  cd "$pkgname"
+  export GOPATH="$srcdir/go" GOFLAGS=-modcacherw
+  SYSTEM_ADB=1 ./build.sh
+}
+
+check() {
+  cd "$pkgname"
+  export GOPATH="$srcdir/go" GOFLAGS=-modcacherw
+  ./build.sh test
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 build/bin/SuperSIM "$pkgdir/usr/bin/supersim"
+  install -Dm644 packaging/linux/supersim.desktop "$pkgdir/usr/share/applications/supersim.desktop"
+  install -Dm644 build/appicon-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/supersim.png"
+  install -Dm644 frontend/src/logo.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/supersim.svg"
+  install -Dm644 packaging/arch/app.supersim.policy "$pkgdir/usr/share/polkit-1/actions/app.supersim.policy"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/supersim/README.md"
+}

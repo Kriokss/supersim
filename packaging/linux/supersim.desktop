@@ -1,11 +1,13 @@
 [Desktop Entry]
 Type=Application
 Name=SuperSIM
-GenericName=USB phone internet
-Comment=Share your Android phone's mobile internet with this computer over USB
+GenericName=Phone internet
+GenericName[tr]=Telefon interneti
+Comment=Use your Android phone's mobile data on this computer over USB or Wi-Fi
+Comment[tr]=Android telefonunun mobil verisini USB veya Wi-Fi ile bu bilgisayarda kullan
 Exec=supersim
 Icon=supersim
 Terminal=false
 Categories=Network;
-Keywords=usb;tethering;android;internet;adb;
+Keywords=usb;wifi;tethering;android;internet;adb;hotspot;
 StartupWMClass=supersim

@@ -1,5 +1,3 @@
-//go:build !windows
-
 package wifilink
 
 // Elsewhere joinOS waits until the network is ready, address included.
