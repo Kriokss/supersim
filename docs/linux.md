@@ -10,20 +10,21 @@ Every feature of the Windows app 1.5.0 and where it stands on Arch Linux
 Tests: `./build.sh test` runs the unit tests, `packaging/linux/test-tunnel.sh`
 the real tunnel in a network of its own, `packaging/linux/test-wifi.sh` joining
 and the hotspot with the real NetworkManager on simulated cards. "By hand" is
-the built app in a separate Sway session with a stand-in for adb.
+the built app in a separate Sway session with a stand-in for adb. "By phone" is
+the installed package with a real phone (POCO X7 Pro).
 
 ## Connecting
 
 | Feature | Windows | Linux | State |
 |---|---|---|---|
-| USB mode | bundled adb | adb from `android-tools` | **Not tested** with a phone. Phone list and states: by hand |
+| USB mode | bundled adb | adb from `android-tools` | Tested, by phone: connect, browse, disconnect. Phone list and states: by hand |
 | Wi-Fi mode: find the phone, code check, link | | same code; also asks the router directly, as firewalls drop answers to a broadcast | Tested, `test-tunnel.sh`. Behind ufw a phone that is only another device on a shared Wi-Fi is not found |
 | Wi-Fi mode: join the phone's Wi-Fi | wlanapi | NetworkManager over D-Bus; the connection is not saved | Tested, `test-wifi.sh`. **Not tested** with a phone |
 | Own address when the phone gives none | IP Helper API | NetworkManager, running connection only | Tested, `test-wifi.sh` |
 | Low latency on Wi-Fi | no background scans, streaming mode | fixed access point, no power saving | **Not tested** (ping). Different: only when SuperSIM joined the Wi-Fi itself |
-| Virtual network card | in the app, which runs as admin | in a small root helper started with polkit | Tested, `test-tunnel.sh`, with a stand-in for polkit |
-| No password at each reconnect | admin once at start | polkit rule in the package | **Not tested** |
-| DNS through the phone | from the card | `/etc/resolv.conf` while connected, or systemd-resolved | Tested without systemd-resolved, `test-tunnel.sh` |
+| Virtual network card | in the app, which runs as admin | in a small root helper started with polkit | Tested, by phone with the real polkit, and `test-tunnel.sh` |
+| No password at each reconnect | admin once at start | polkit rule in the package | Tested, by phone: connects without asking. A second connect: **not tested** |
+| DNS through the phone | from the card | `/etc/resolv.conf` while connected, or systemd-resolved | Tested without systemd-resolved, by phone and `test-tunnel.sh` |
 | Block QUIC; UDP; IPv4 only | | same | Tested, `test-tunnel.sh` |
 | Own networks (printers, hotspot devices) stay reachable | | same | Tested, `test-tunnel.sh` |
 | Works with a firewall that drops what comes in | | gvisor instead of the system's TCP stack | Tested, `test-tunnel.sh` |
@@ -47,4 +48,4 @@ the built app in a separate Sway session with a stand-in for adb.
 | Settings file | same format, `~/.config/SuperSIM/settings.json` | By hand, with a file as Windows writes it |
 | Check for updates | same | By hand |
 | Update from the app | package: pacman, asks for the password; single file: replaced as on Windows | File choice and replacing: unit tests. **Not tested** as a whole: no release has Linux files yet |
-| Installer | `PKGBUILD` | `makepkg` builds it. |
+| Installer | `PKGBUILD` | `makepkg` builds it and it installs with pacman. |
