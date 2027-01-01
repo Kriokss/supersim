@@ -4,7 +4,7 @@
 
 <h3 align="center">“Unlock your unlimited data plan to its full potential”</h3>
 
-<p align="center">Use your Android phone's mobile data on your Windows or Linux PC, over a USB cable or straight over Wi-Fi.</p>
+<p align="center">Use your Android phone's mobile data on your Windows or Linux (beta) PC, over a USB cable or straight over Wi-Fi.</p>
 
 <p align="center">
   <img src="docs/home.png" width="32%" alt="Home page while connected, with download and upload speed">
@@ -30,7 +30,7 @@ Both files are on the [releases page](https://github.com/Kriokss/SuperSIM/releas
 
 The PC app updates itself: About, then **Check for updates**. The phone app is still at 1.4.0 and works with every PC version from 1.4.0 on. SuperSIM does not connect to TelTun, the app it was made from.
 
-## Install on Arch Linux
+## Install on Arch Linux (beta)
 
 There is no Linux file on the releases page yet, so build the package yourself. It takes a few minutes the first time.
 
