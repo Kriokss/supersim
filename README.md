@@ -41,7 +41,7 @@ sudo pacman -S --needed base-devel git
 git clone https://github.com/Kriokss/supersim.git
 ```
 ```bash
-cd supersim/packaging/arch && makepkg -si
+cd supersim/packaging/arch && makepkg -sic
 ```
 
 `makepkg` fetches everything else it needs, builds the last commit of the checkout, runs the tests and installs the `supersim` package. Start SuperSIM from the app menu. Remove it with `sudo pacman -R supersim`.
@@ -55,6 +55,19 @@ cd supersim/packaging/arch && makepkg -si
 | Settings | `~/.config/SuperSIM/settings.json`, the same format as `%APPDATA%\SuperSIM\settings.json` on Windows. You can copy the file over. |
 
 What was checked, and how, is in [docs/linux.md](docs/linux.md).
+
+### Hotspot and ufw
+
+The tunnel works with the ufw firewall on. The hotspot needs two rules, or devices get no address and no internet. Replace `wlan0` with the name of your Wi-Fi card (`nmcli device` shows it):
+
+```bash
+sudo ufw allow in on wlan0
+```
+```bash
+sudo ufw route allow in on wlan0
+```
+
+The first rule opens this PC to everyone on that Wi-Fi card, also when you use it to join other networks. Undo them with `sudo ufw delete allow in on wlan0` and `sudo ufw route delete allow in on wlan0`.
 
 ## Connect over Wi-Fi
 

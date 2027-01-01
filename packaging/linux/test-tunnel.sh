@@ -52,6 +52,20 @@ table ip nm { chain post { type nat hook postrouting priority 100;
 }
 }
 NFT
+# A strict firewall on the PC, as ufw has it, open only for the hotspot.
+nft -f - <<'NFT'
+table ip fw {
+chain incoming { type filter hook input priority 0; policy drop
+  iifname "lo" accept
+  ct state established,related accept
+  icmp type echo-request accept
+}
+chain forwarded { type filter hook forward priority 0; policy drop
+  ct state established,related accept
+  iifname "hs" accept
+}
+}
+NFT
 mkdir -p /etc/netns/guest; echo "nameserver 1.1.1.1" > /etc/netns/guest/resolv.conf
 
 ROLE=internet ip netns exec phone "$tmp/engine.test" &

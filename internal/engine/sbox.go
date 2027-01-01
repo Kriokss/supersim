@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	box "github.com/sagernet/sing-box"
 	"github.com/sagernet/sing-box/adapter/endpoint"
@@ -41,6 +42,16 @@ func boxContext() context.Context {
 	transport.RegisterUDP(d)
 
 	return box.Context(context.Background(), in, out, endpoint.NewRegistry(), d, service.NewRegistry())
+}
+
+// tunStack picks what handles the card's packets. The system's own TCP
+// stack is the fastest, but on Linux it takes every connection as one from
+// outside, and firewalls like ufw drop those.
+func tunStack() string {
+	if runtime.GOOS == "linux" {
+		return "gvisor"
+	}
+	return "system"
 }
 
 const maxBoxLog = 5 << 20
@@ -92,7 +103,7 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
   "inbounds": [{
     "type": "tun", "tag": "tun-in", "interface_name": "SuperSIM",
     "address": ["172.19.0.1/30"], "mtu": 9000,
-    "auto_route": true, "strict_route": true, "stack": "system"%s
+    "auto_route": true, "strict_route": true, "stack": "%s"%s
   }],
   "outbounds": [
     {"type": "socks", "tag": "phone", "server": "127.0.0.1", "server_port": %d,
@@ -108,7 +119,7 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
     "auto_detect_interface": false,
     "default_domain_resolver": "dns-phone"
   }
-}`, logPath, excl, socksPort, quic)
+}`, logPath, tunStack(), excl, socksPort, quic)
 }
 
 func startBox(socksPort int, blockQUIC bool, exclude ...string) (*box.Box, error) {

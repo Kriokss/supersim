@@ -278,7 +278,7 @@ function renderHotspot() {
   const on = hotspot && hotspot.state === 'On';
   $('hsIcon').classList.toggle('on', on);
   $('hsState').textContent = hsBusy ? t('hsBusy') : on ? t('hsOn') : t('hsOff');
-  $('hsMsg').textContent = hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.profile ? hotspot.profile : '');
+  $('hsMsg').textContent = hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.hint ? t(hotspot.hint) : hotspot && hotspot.profile ? hotspot.profile : '');
   const b = $('hsBtn');
   b.textContent = on ? t('hsStop') : t('hsStart');
   const unsupported = hotspot && hotspot.state === 'Unsupported';

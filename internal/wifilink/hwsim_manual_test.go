@@ -36,10 +36,13 @@ func TestJoinSimulatedPhone(t *testing.T) {
 		t.Errorf("joined with a wrong code")
 	}
 	join.reset(t.Logf)
-	t0 := time.Now()
-	for !OnPhoneWifiCard() && time.Since(t0) < 40*time.Second {
+	t0, logged := time.Now(), ""
+	for !OnPhoneWifiCard() && time.Since(t0) < 30*time.Second {
 		if err := Rejoin("12345678"); err != nil {
-			t.Log(err)
+			if err.Error() != logged {
+				logged = err.Error()
+				t.Log(err)
+			}
 		}
 		time.Sleep(500 * time.Millisecond)
 	}

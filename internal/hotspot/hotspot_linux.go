@@ -6,6 +6,7 @@ package hotspot
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -27,6 +28,19 @@ func nmcli(args ...string) (string, error) {
 		return s, errors.New(s)
 	}
 	return s, nil
+}
+
+// ufwOn: ufw keeps joined devices from getting an address and from going
+// online until the user allows it. firewalld needs nothing, NetworkManager
+// sets it up by itself.
+func ufwOn() bool {
+	b, _ := os.ReadFile("/etc/ufw/ufw.conf")
+	for _, ln := range strings.Split(string(b), "\n") {
+		if strings.EqualFold(strings.ReplaceAll(strings.TrimSpace(ln), " ", ""), "ENABLED=yes") {
+			return true
+		}
+	}
+	return false
 }
 
 func available() error {
@@ -70,6 +84,9 @@ func Status() (Info, error) {
 		}
 	}
 	if info.State == "On" {
+		if ufwOn() {
+			info.Hint = "hsUfw"
+		}
 		if dev, err := nmcli("-g", "GENERAL.DEVICES", "connection", "show", conName); err == nil {
 			info.Clients, _ = stations(dev)
 		}

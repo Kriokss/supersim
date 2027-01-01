@@ -44,7 +44,7 @@ for p in "${pids[@]}"; do wait "$p"; done
 
 if [ "${1:-}" = test ]; then
   mkdir -p frontend/dist && touch frontend/dist/gitkeep # the app embeds this folder
-  go test -tags "$TAGS" -ldflags '-checklinkname=0' ./...
+  go test -tags "$TAGS" -ldflags '-checklinkname=0' . ./assets ./cmd/... ./internal/... ./mobile
   exit
 fi
 

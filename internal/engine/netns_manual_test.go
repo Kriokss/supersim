@@ -124,7 +124,6 @@ func TestTunnelInItsOwnNetwork(t *testing.T) {
 		t.Fatalf("wrong code: %v", err)
 	}
 
-	// 1) the card made in this process, as root does
 	if err := e.ConnectWifi("", "48291377", true); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +153,7 @@ func TestTunnelInItsOwnNetwork(t *testing.T) {
 			}
 		}
 	}
-	check("in process")
+	check("first time")
 	t0 := time.Now()
 	if r, err := http.Get("http://1.1.1.1/big"); err != nil {
 		t.Error(err)
@@ -166,18 +165,15 @@ func TestTunnelInItsOwnNetwork(t *testing.T) {
 			t.Errorf("got %d bytes, link counted %d", n, e.link.down.Load())
 		}
 	}
-	port := e.link.ln.Addr().(*net.TCPAddr).Port
-	e.within(10*time.Second, "close card", func() { e.tun.Close() })
-
-	// 2) the card made by the helper, as in the normal app
-	h, err := startHelper(port, true, offLink([]string{"192.168.49.1"}))
-	if err != nil {
-		t.Fatal("helper:", err)
+	// Off and on again at once.
+	e.Disconnect()
+	if dnsNow() != before {
+		t.Errorf("resolv.conf between: %q, before: %q", dnsNow(), before)
 	}
-	e.mu.Lock()
-	e.tun = h
-	e.mu.Unlock()
-	check("helper")
+	if err := e.ConnectWifi("", "48291377", true); err != nil {
+		t.Fatal(err)
+	}
+	check("second time")
 	e.Disconnect()
 
 	if dnsNow() != before {

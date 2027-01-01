@@ -16,7 +16,13 @@ phone=supersim-test-phone
 cleanup() { nmcli connection delete $phone >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 rc=0
-for mode in dhcp no-dhcp; do
+modes="no-dhcp dhcp"
+if grep -qi '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null && [ -z "${UFW_OPEN:-}" ]; then
+  echo "ufw is on and blocks the simulated phone's DHCP server: that part is left out."
+  echo "To run it: sudo ufw allow in on $WIFI_AP, then UFW_OPEN=1 $0 (undo: sudo ufw delete allow in on $WIFI_AP)"
+  modes=no-dhcp
+fi
+for mode in $modes; do
   cleanup
   method=shared; unset NO_DHCP
   [ $mode = dhcp ] || { method=manual; export NO_DHCP=1; }

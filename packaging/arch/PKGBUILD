@@ -34,7 +34,7 @@ build() {
 check() {
   cd "$pkgname"
   export GOPATH="$srcdir/go" GOFLAGS=-modcacherw
-  ./build.sh test
+  SYSTEM_ADB=1 ./build.sh test
 }
 
 package() {

@@ -11,4 +11,5 @@ type Info struct {
 	Max     int    `json:"max"`
 	Profile string `json:"profile"`
 	Msg     string `json:"msg"`
+	Hint    string `json:"hint"` // i18n key
 }

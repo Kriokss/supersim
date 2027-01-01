@@ -179,6 +179,7 @@ const linux = {
   en: {
     hsDesc: 'Share the tunnel with other devices over Wi-Fi, using NetworkManager.',
     hsCustomDesc: 'Leave empty to keep the last ones.',
+    hsUfw: 'The ufw firewall is on. If devices cannot join, see "Hotspot and ufw" in the README.',
     hsUnsupported: 'The hotspot needs NetworkManager and dnsmasq. Install both, then open this page again.',
     setAutostart: 'Start at sign-in',
     abDesc: 'Share your phone\'s mobile data with your Linux PC over USB or Wi-Fi.',
@@ -187,6 +188,7 @@ const linux = {
   tr: {
     hsDesc: 'Tüneli Wi-Fi ile başka cihazlarla paylaş. NetworkManager kullanılır.',
     hsCustomDesc: 'Boş bırakırsan son ayar kalır.',
+    hsUfw: 'ufw güvenlik duvarı açık. Cihazlar bağlanamazsa README\'deki "Hotspot and ufw" bölümüne bak.',
     hsUnsupported: 'Etkin nokta için NetworkManager ve dnsmasq gerekir. İkisini de kur, sonra bu sayfayı yeniden aç.',
     setAutostart: 'Oturum açınca başlat',
     abDesc: 'Telefonun mobil verisini USB veya Wi-Fi ile Linux bilgisayarla paylaş.',

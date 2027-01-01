@@ -43,3 +43,10 @@ func TestProfileIsForSuperSIMOnly(t *testing.T) {
 		t.Error("low latency is not set")
 	}
 }
+
+func TestParseGateways(t *testing.T) {
+	got := parseGateways("Iface\tDestination\tGateway \tFlags\nusb0\t00000000\t8C51A10A\t0003\nusb0\t0051A10A\t00000000\t0001\nSuperSIM\t00000000\t020013AC\t0003\n")
+	if len(got) != 1 || got[0] != "10.161.81.140" {
+		t.Errorf("got %v", got)
+	}
+}

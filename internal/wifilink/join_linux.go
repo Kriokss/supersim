@@ -253,7 +253,12 @@ func addPhoneAddr() error {
 	if s["ipv4"] == nil {
 		s["ipv4"] = map[string]dbus.Variant{"method": dbus.MakeVariant("auto")}
 	}
-	delete(s["ipv4"], "addresses") // the old form of address-data
+	// The old forms of address-data and route-data. NetworkManager does not
+	// take them back the way the D-Bus library reads them.
+	for _, ip := range []string{"ipv4", "ipv6"} {
+		delete(s[ip], "addresses")
+		delete(s[ip], "routes")
+	}
 	s["ipv4"]["address-data"] = dbus.MakeVariant([]map[string]dbus.Variant{
 		{"address": dbus.MakeVariant(ownIP), "prefix": dbus.MakeVariant(uint32(24))},
 	})

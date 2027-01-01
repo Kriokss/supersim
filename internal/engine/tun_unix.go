@@ -19,18 +19,12 @@ import (
 )
 
 // startTun creates the SuperSIM card. Creating a network card needs root, so
-// unless we already are root, the same binary is started again as a small
-// privileged helper (--tun-helper). The window and adb stay unprivileged.
+// the same binary is started again as a small privileged helper
+// (--tun-helper). The window and adb stay unprivileged. Even when we are root
+// the card lives in the helper: the system removes it for certain when that
+// process ends.
 func startTun(socksPort int, blockQUIC bool, exclude ...string) (io.Closer, error) {
-	exclude = offLink(exclude)
-	if os.Geteuid() == 0 {
-		b, err := startBox(socksPort, blockQUIC, exclude...)
-		if err != nil {
-			return nil, err
-		}
-		return &withDNS{b, takeDNS()}, nil
-	}
-	return startHelper(socksPort, blockQUIC, exclude)
+	return startHelper(socksPort, blockQUIC, offLink(exclude))
 }
 
 // offLink returns the addresses that are in none of this PC's own networks.
@@ -55,17 +49,6 @@ func offLink(ips []string) (off []string) {
 		}
 	}
 	return off
-}
-
-// withDNS gives the PC its DNS servers back before the card goes away.
-type withDNS struct {
-	io.Closer
-	restore func()
-}
-
-func (w *withDNS) Close() error {
-	w.restore()
-	return w.Closer.Close()
 }
 
 type helper struct {
@@ -179,6 +162,9 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 
 // elevate builds the command that runs exe as root with a password prompt.
 func elevate(exe string, args []string) (*exec.Cmd, error) {
+	if os.Geteuid() == 0 {
+		return exec.Command(exe, args...), nil
+	}
 	if goruntime.GOOS == "darwin" {
 		q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 		parts := []string{q(exe)}

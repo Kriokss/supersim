@@ -26,15 +26,22 @@ func TestSimulatedHotspot(t *testing.T) {
 	if err != nil || i.State != "On" || i.SSID != "Test: net" || i.Pass != "parola: 123" || i.Clients != 0 {
 		t.Fatalf("%+v %v", i, err)
 	}
-	var out []byte
-	for try := 0; try < 6; try++ {
+	// A fixed address: a firewall on this PC may block the one that
+	// NetworkManager's dnsmasq hands out.
+	out, err := exec.Command("nmcli", "connection", "add", "save", "no", "type", "wifi", "con-name", "supersim-test", "ifname", client,
+		"autoconnect", "no", "ssid", "Test: net", "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", "parola: 123",
+		"ipv4.method", "manual", "ipv4.addresses", "10.42.0.77/24", "ipv4.never-default", "yes", "ipv6.method", "disabled").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s", out)
+	}
+	defer exec.Command("nmcli", "connection", "delete", "supersim-test").Run()
+	for try := 0; try < 3; try++ {
 		exec.Command("nmcli", "device", "wifi", "rescan", "ifname", client).Run()
 		time.Sleep(2 * time.Second)
-		if out, err = exec.Command("nmcli", "device", "wifi", "connect", "Test: net", "password", "parola: 123", "ifname", client, "name", "supersim-test").CombinedOutput(); err == nil {
+		if out, err = exec.Command("nmcli", "-w", "8", "connection", "up", "supersim-test").CombinedOutput(); err == nil {
 			break
 		}
 	}
-	defer exec.Command("nmcli", "connection", "delete", "supersim-test").Run()
 	if err != nil {
 		t.Fatalf("a device could not join: %s", out)
 	}
