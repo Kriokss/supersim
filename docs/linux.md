@@ -28,7 +28,7 @@ the installed package with a real phone (POCO X7 Pro).
 | Block QUIC; UDP; IPv4 only | | same | Tested, `test-tunnel.sh` |
 | Own networks (printers, hotspot devices) stay reachable | | same | Tested, `test-tunnel.sh` |
 | Works with a firewall that drops what comes in | | gvisor instead of the system's TCP stack | Tested, `test-tunnel.sh` |
-| Heal, reconnect after a drop, cancel | | same code | Wi-Fi off for 15 s: by phone, the link healed by itself. Cancel and the rest: unit tests. **Not tested**: pulling the USB cable, a drop too long to heal |
+| Heal, reconnect after a drop, cancel | | same code | Wi-Fi off for 15 s: by phone, the link healed by itself. USB dropped while connected: by phone, connected again by itself after 6 s. Cancel and the rest: unit tests |
 | Speed, charts, data used, uptime, public IP | | same code | **Not tested** while connected |
 
 ## App
