@@ -21,18 +21,30 @@
 
 ## Install
 
-Both files are on the [releases page](https://github.com/Kriokss/SuperSIM/releases).
+All files are on the [releases page](https://github.com/Kriokss/SuperSIM/releases).
 
 | Device | File |
 |---|---|
 | Windows 10 / 11 | the `.exe`, runs without installing and asks for admin rights |
+| Arch Linux (beta) | the `.pkg.tar.zst`, see [below](#install-on-arch-linux-beta) |
 | Android 8 or newer | the `.apk`, only needed for Wi-Fi mode |
 
 The PC app updates itself: About, then **Check for updates**. The phone app is still at 1.4.0 and works with every PC version from 1.4.0 on. SuperSIM does not connect to TelTun, the app it was made from.
 
 ## Install on Arch Linux (beta)
 
-There is no Linux file on the releases page yet, so build the package yourself. It takes a few minutes the first time.
+Download the package and install it:
+
+```bash
+curl -LO https://github.com/Kriokss/supersim/releases/download/v1.5.0/supersim-1.5.0-1-x86_64.pkg.tar.zst
+```
+```bash
+sudo pacman -U supersim-1.5.0-1-x86_64.pkg.tar.zst
+```
+
+Start SuperSIM from the app menu. Remove it with `sudo pacman -R supersim`.
+
+Or build the package yourself, which takes a few minutes the first time:
 
 ```bash
 sudo pacman -S --needed base-devel git
@@ -44,7 +56,7 @@ git clone https://github.com/Kriokss/supersim.git
 cd supersim/packaging/arch && makepkg -sic
 ```
 
-`makepkg` fetches everything else it needs, builds the last commit of the checkout, runs the tests and installs the `supersim` package. Start SuperSIM from the app menu. Remove it with `sudo pacman -R supersim`.
+`makepkg` fetches everything else it needs, builds the last commit of the checkout, runs the tests and installs the `supersim` package.
 
 | | On Linux |
 |---|---|
