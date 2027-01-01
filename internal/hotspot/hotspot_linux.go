@@ -6,12 +6,15 @@ package hotspot
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
 )
 
 const conName = "SuperSIM-Hotspot"
+
+var onlyCard string // tests: use just this card
 
 func nmcli(args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -27,9 +30,27 @@ func nmcli(args ...string) (string, error) {
 	return s, nil
 }
 
+// ufwOn: ufw keeps joined devices from getting an address and from going
+// online until the user allows it. firewalld needs nothing, NetworkManager
+// sets it up by itself.
+func ufwOn() bool {
+	b, _ := os.ReadFile("/etc/ufw/ufw.conf")
+	for _, ln := range strings.Split(string(b), "\n") {
+		if strings.EqualFold(strings.ReplaceAll(strings.TrimSpace(ln), " ", ""), "ENABLED=yes") {
+			return true
+		}
+	}
+	return false
+}
+
 func available() error {
 	if _, err := exec.LookPath("nmcli"); err != nil {
 		return errors.New("NetworkManager (nmcli) not found")
+	}
+	// NetworkManager gives the joined devices their addresses with it, and
+	// without it only says "IP configuration could not be reserved".
+	if _, err := exec.LookPath("dnsmasq"); err != nil {
+		return errors.New("dnsmasq not found")
 	}
 	return nil
 }
@@ -41,7 +62,7 @@ func wifiDevice() (string, error) {
 		return "", err
 	}
 	for _, ln := range strings.Split(out, "\n") {
-		if dev, typ, ok := strings.Cut(ln, ":"); ok && typ == "wifi" {
+		if dev, typ, ok := strings.Cut(ln, ":"); ok && typ == "wifi" && (onlyCard == "" || dev == onlyCard) {
 			return dev, nil
 		}
 	}
@@ -62,9 +83,17 @@ func Status() (Info, error) {
 			info.State = "On"
 		}
 	}
-	if ssid, err := nmcli("-t", "-g", "802-11-wireless.ssid", "connection", "show", conName); err == nil {
+	if info.State == "On" {
+		if ufwOn() {
+			info.Hint = "hsUfw"
+		}
+		if dev, err := nmcli("-g", "GENERAL.DEVICES", "connection", "show", conName); err == nil {
+			info.Clients, _ = stations(dev)
+		}
+	}
+	if ssid, err := nmcli("-e", "no", "-g", "802-11-wireless.ssid", "connection", "show", conName); err == nil {
 		info.SSID = ssid
-		info.Pass, _ = nmcli("-s", "-t", "-g", "802-11-wireless-security.psk", "connection", "show", conName)
+		info.Pass, _ = nmcli("-s", "-e", "no", "-g", "802-11-wireless-security.psk", "connection", "show", conName)
 	}
 	return info, nil
 }

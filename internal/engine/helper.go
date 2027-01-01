@@ -2,9 +2,11 @@ package engine
 
 import (
 	"bufio"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strings"
@@ -20,14 +22,20 @@ func RunHelper(args []string) int {
 	token := fs.String("token", "", "shared secret")
 	socks := fs.Int("socks", 0, "local SOCKS port of the USB link")
 	blockQUIC := fs.Bool("block-quic", false, "reject UDP 443")
-	logDir := fs.String("log", "", "folder for sing-box.log")
 	exclude := fs.String("exclude", "", "comma-separated IPs kept outside the card")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if *logDir != "" {
-		boxLogDir = *logDir
+	var excl []string
+	if *exclude != "" {
+		excl = strings.Split(*exclude, ",")
 	}
+	if err := checkHelper(*ctl, *socks, excl); err != nil {
+		fmt.Fprintln(os.Stderr, "tun-helper:", err)
+		return 2
+	}
+	// We run as root: write no files for the app. It keeps what we print.
+	boxLog = "stderr"
 
 	conn, err := net.Dial("tcp", *ctl)
 	if err != nil {
@@ -37,16 +45,13 @@ func RunHelper(args []string) int {
 	defer conn.Close()
 	fmt.Fprintln(conn, *token)
 
-	var excl []string
-	if *exclude != "" {
-		excl = strings.Split(*exclude, ",")
-	}
 	b, err := startBox(*socks, *blockQUIC, excl...)
 	if err != nil {
 		fmt.Fprintf(conn, "error: %v\n", err)
 		return 1
 	}
 	defer b.Close()
+	defer takeDNS()()
 	fmt.Fprintln(conn, "ready")
 
 	// Stay up until the app closes the link (disconnect, quit or crash).
@@ -62,4 +67,22 @@ func RunHelper(args []string) int {
 	case <-sig:
 	}
 	return 0
+}
+
+// checkHelper refuses arguments the app never sends. An installed package
+// may let the signed-in user start the helper without a password, so it must
+// not do more than send this PC's traffic to a port of this PC.
+func checkHelper(ctl string, socks int, exclude []string) error {
+	if a, err := netip.ParseAddrPort(ctl); err != nil || !a.Addr().IsLoopback() {
+		return errors.New("the control address must be on this PC")
+	}
+	if socks < 1 || socks > 65535 {
+		return errors.New("bad SOCKS port")
+	}
+	for _, e := range exclude {
+		if a, err := netip.ParseAddr(e); err != nil || !a.Is4() {
+			return fmt.Errorf("bad address %q", e)
+		}
+	}
+	return nil
 }

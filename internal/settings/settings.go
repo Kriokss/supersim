@@ -1,4 +1,5 @@
-// Package settings keeps user choices in %APPDATA%\SuperSIM\settings.json.
+// Package settings keeps user choices in %APPDATA%\SuperSIM\settings.json,
+// on Linux in ~/.config/SuperSIM/settings.json. The file is the same on both.
 package settings
 
 import (
@@ -46,7 +47,8 @@ func Load() Settings {
 
 func Save(s Settings) error {
 	p := path()
-	os.MkdirAll(filepath.Dir(p), 0o755)
+	os.MkdirAll(filepath.Dir(p), 0o700)
 	b, _ := json.MarshalIndent(s, "", "  ")
-	return os.WriteFile(p, b, 0o644)
+	os.Chmod(p, 0o600) // it holds the Wi-Fi code; the file may be older than this
+	return os.WriteFile(p, b, 0o600)
 }

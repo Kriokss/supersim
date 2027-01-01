@@ -19,13 +19,36 @@ import (
 )
 
 // startTun creates the SuperSIM card. Creating a network card needs root, so
-// unless we already are root, the same binary is started again as a small
-// privileged helper (--tun-helper). The window and adb stay unprivileged.
+// the same binary is started again as a small privileged helper
+// (--tun-helper). The window and adb stay unprivileged. Even when we are root
+// the card lives in the helper: the system removes it for certain when that
+// process ends.
 func startTun(socksPort int, blockQUIC bool, exclude ...string) (io.Closer, error) {
-	if os.Geteuid() == 0 {
-		return startBox(socksPort, blockQUIC, exclude...)
+	return startHelper(socksPort, blockQUIC, offLink(exclude))
+}
+
+// offLink returns the addresses that are in none of this PC's own networks.
+// On Linux only those need an exclusion: own networks stay outside the card
+// anyway, except for DNS. An exclusion splits the card's default route into
+// many smaller ones, and those would take the own networks (printers,
+// devices on the hotspot) into the tunnel too.
+func offLink(ips []string) (off []string) {
+	if goruntime.GOOS != "linux" {
+		return ips
 	}
-	return startHelper(socksPort, blockQUIC, exclude)
+	addrs, _ := net.InterfaceAddrs()
+	for _, s := range ips {
+		own, ip := false, net.ParseIP(s)
+		for _, a := range addrs {
+			if n, ok := a.(*net.IPNet); ok && n.Contains(ip) {
+				own = true
+			}
+		}
+		if !own {
+			off = append(off, s)
+		}
+	}
+	return off
 }
 
 type helper struct {
@@ -59,7 +82,7 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 	rand.Read(tok)
 	token := hex.EncodeToString(tok)
 	args := []string{"--tun-helper", "--ctl", ln.Addr().String(), "--token", token,
-		"--socks", strconv.Itoa(socksPort), "--log", DataDir()}
+		"--socks", strconv.Itoa(socksPort)}
 	if blockQUIC {
 		args = append(args, "--block-quic")
 	}
@@ -70,6 +93,10 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 	cmd, err := elevate(exe, args)
 	if err != nil {
 		return nil, err
+	}
+	if f, err := os.OpenFile(boxLogFile(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		cmd.Stderr = f // what sing-box logs
+		defer f.Close()
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, fail("errAuth", err)
@@ -135,6 +162,9 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 
 // elevate builds the command that runs exe as root with a password prompt.
 func elevate(exe string, args []string) (*exec.Cmd, error) {
+	if os.Geteuid() == 0 {
+		return exec.Command(exe, args...), nil
+	}
 	if goruntime.GOOS == "darwin" {
 		q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 		parts := []string{q(exe)}

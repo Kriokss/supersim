@@ -55,7 +55,15 @@ func Discover(wait time.Duration) ([]Phone, error) {
 				b[i] = ip[i] | ^mask[i]
 			}
 			targets[b.String()] = true
+			if phoneNet.Contains(ip) {
+				targets[phoneIP] = true
+			}
 		}
+	}
+	// Also ask the likely phones directly: a firewall like ufw drops answers
+	// to a broadcast, as they come from an address nobody was asked at.
+	for _, g := range gateways() {
+		targets[g] = true
 	}
 	for t := range targets {
 		pc.WriteTo([]byte(wire.DiscoverAsk), &net.UDPAddr{IP: net.ParseIP(t), Port: wire.DiscoveryPort})

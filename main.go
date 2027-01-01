@@ -37,6 +37,9 @@ func main() {
 		if a == argReconnect {
 			resume = true
 		}
+		if a == "--wait-desktop" {
+			waitDesktop(2 * time.Minute)
+		}
 		if pid, ok := strings.CutPrefix(a, argAfterUpdate); ok {
 			waitForExit(pid, quitWithin+5*time.Second)
 		}

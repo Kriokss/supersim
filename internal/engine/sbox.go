@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	box "github.com/sagernet/sing-box"
 	"github.com/sagernet/sing-box/adapter/endpoint"
@@ -21,9 +22,9 @@ import (
 	"github.com/sagernet/sing/common/json"
 )
 
-// boxLogDir overrides where sing-box writes its log, so the root helper
-// writes into the user's folder instead of root's.
-var boxLogDir string
+// boxLog overrides where sing-box writes its log: the root helper prints it,
+// and the app puts it into the file.
+var boxLog string
 
 // boxContext registers only what SuperSIM uses: a TUN inbound and a SOCKS
 // outbound. This keeps the exe much smaller than a full sing-box.
@@ -43,7 +44,26 @@ func boxContext() context.Context {
 	return box.Context(context.Background(), in, out, endpoint.NewRegistry(), d, service.NewRegistry())
 }
 
+// tunStack picks what handles the card's packets. The system's own TCP
+// stack is the fastest, but on Linux it takes every connection as one from
+// outside, and firewalls like ufw drop those.
+func tunStack() string {
+	if runtime.GOOS == "linux" {
+		return "gvisor"
+	}
+	return "system"
+}
+
 const maxBoxLog = 5 << 20
+
+// boxLogFile returns the path of the sing-box log.
+func boxLogFile() string {
+	f := filepath.Join(DataDir(), "sing-box.log")
+	if st, err := os.Stat(f); err == nil && st.Size() > maxBoxLog {
+		os.Remove(f) // it is only appended to: start over when it is big
+	}
+	return f
+}
 
 // boxConfig builds the sing-box config: a virtual network card ("SuperSIM")
 // takes all PC traffic and sends it to the local SOCKS port, which feeds
@@ -56,13 +76,9 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
 		// QUIC (UDP 443) over TCP is slow; browsers fall back to TCP.
 		quic = `,{"network":"udp","port":443,"action":"reject"}`
 	}
-	dir := boxLogDir
-	if dir == "" {
-		dir = DataDir()
-	}
-	logFile := filepath.Join(dir, "sing-box.log")
-	if st, err := os.Stat(logFile); err == nil && st.Size() > maxBoxLog {
-		os.Remove(logFile) // sing-box only appends: start over when it is big
+	logFile := boxLog
+	if logFile == "" {
+		logFile = boxLogFile()
 	}
 	logPath, _ := json.Marshal(logFile)
 	excl := ""
@@ -87,7 +103,7 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
   "inbounds": [{
     "type": "tun", "tag": "tun-in", "interface_name": "SuperSIM",
     "address": ["172.19.0.1/30"], "mtu": 9000,
-    "auto_route": true, "strict_route": true, "stack": "system"%s
+    "auto_route": true, "strict_route": true, "stack": "%s"%s
   }],
   "outbounds": [
     {"type": "socks", "tag": "phone", "server": "127.0.0.1", "server_port": %d,
@@ -103,7 +119,7 @@ func boxConfig(socksPort int, blockQUIC bool, exclude ...string) string {
     "auto_detect_interface": false,
     "default_domain_resolver": "dns-phone"
   }
-}`, logPath, excl, socksPort, quic)
+}`, logPath, tunStack(), excl, socksPort, quic)
 }
 
 func startBox(socksPort int, blockQUIC bool, exclude ...string) (*box.Box, error) {

@@ -4,7 +4,7 @@
 
 <h3 align="center">“Unlock your unlimited data plan to its full potential”</h3>
 
-<p align="center">Use your Android phone's mobile data on your Windows PC, over a USB cable or straight over Wi-Fi.</p>
+<p align="center">Use your Android phone's mobile data on your Windows or Linux PC, over a USB cable or straight over Wi-Fi.</p>
 
 <p align="center">
   <img src="docs/home.png" width="32%" alt="Home page while connected, with download and upload speed">
@@ -29,6 +29,45 @@ Both files are on the [releases page](https://github.com/Kriokss/SuperSIM/releas
 | Android 8 or newer | the `.apk`, only needed for Wi-Fi mode |
 
 The PC app updates itself: About, then **Check for updates**. The phone app is still at 1.4.0 and works with every PC version from 1.4.0 on. SuperSIM does not connect to TelTun, the app it was made from.
+
+## Install on Arch Linux
+
+There is no Linux file on the releases page yet, so build the package yourself. It takes a few minutes the first time.
+
+```bash
+sudo pacman -S --needed base-devel git
+```
+```bash
+git clone https://github.com/Kriokss/supersim.git
+```
+```bash
+cd supersim/packaging/arch && makepkg -sic
+```
+
+`makepkg` fetches everything else it needs, builds the last commit of the checkout, runs the tests and installs the `supersim` package. Start SuperSIM from the app menu. Remove it with `sudo pacman -R supersim`.
+
+| | On Linux |
+|---|---|
+| Admin rights | The app runs as you. Only a small helper that makes the virtual network card runs as root. The package lets the user who sits at the PC start it without a password, as NetworkManager does for VPNs. To be asked each time, change `allow_active` to `auth_admin` in `/usr/share/polkit-1/actions/app.supersim.policy`. |
+| Wi-Fi mode and hotspot | Both use NetworkManager. |
+| Start at sign-in | An autostart entry, or on Sway, Hyprland, i3 and the like a systemd user service. |
+| Minimize button | Sway has no minimized windows, so there it hides the window to the tray. |
+| Settings | `~/.config/SuperSIM/settings.json`, the same format as `%APPDATA%\SuperSIM\settings.json` on Windows. You can copy the file over. |
+
+What was checked, and how, is in [docs/linux.md](docs/linux.md).
+
+### Hotspot and ufw
+
+The tunnel works with the ufw firewall on. The hotspot needs two rules, or devices get no address and no internet. Replace `wlan0` with the name of your Wi-Fi card (`nmcli device` shows it):
+
+```bash
+sudo ufw allow in on wlan0
+```
+```bash
+sudo ufw route allow in on wlan0
+```
+
+The first rule opens this PC to everyone on that Wi-Fi card, also when you use it to join other networks. Undo them with `sudo ufw delete allow in on wlan0` and `sudo ufw route delete allow in on wlan0`.
 
 ## Connect over Wi-Fi
 
@@ -88,13 +127,15 @@ Replies take the same path back: socket, yamux stream, SOCKS5 session, TUN adapt
 
 ## If something goes wrong
 
-The PC app writes a log to `%LOCALAPPDATA%\SuperSIM\supersim.log`. The phone app has a **Logs** section on its main screen.
+The PC app writes a log to `%LOCALAPPDATA%\SuperSIM\supersim.log`, on Linux to `~/.cache/SuperSIM/supersim.log`. The phone app has a **Logs** section on its main screen.
 
 ## Build it yourself
 
 | Output | Command | Needs |
 |---|---|---|
 | Windows app | `./build.ps1` | Go 1.26, Node.js, Wails CLI |
+| Linux app | `./build.sh` | Go 1.26, Node.js, GTK 3, WebKitGTK 4.1 |
+| Arch package | `makepkg` in `packaging/arch` | `base-devel` and `git`; `makepkg -s` installs the rest |
 | Android app | `./build-android.ps1` | Go 1.26, gomobile, JDK 17, Android SDK and NDK |
 
 Results are written to `build/bin`. The Windows build clears that folder first, so build the Android app second.

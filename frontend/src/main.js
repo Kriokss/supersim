@@ -1,6 +1,6 @@
 import * as Go from '../wailsjs/go/main/App';
-import { EventsOn } from '../wailsjs/runtime/runtime';
-import { t, setLang, getLang, apply } from './i18n';
+import { EventsOn, ClipboardSetText } from '../wailsjs/runtime/runtime';
+import { t, setLang, setOS, getLang, apply } from './i18n';
 
 const SOURCE_URL = 'https://github.com/Kriokss/SuperSIM';
 const STEPS_USB = ['stepPrepare', 'stepDevice', 'stepPush', 'stepPhone', 'stepLink', 'stepTest', 'stepTun'];
@@ -30,7 +30,7 @@ function fmtDur(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60);
   return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(x).padStart(2, '0');
 }
-function copyText(s) { navigator.clipboard.writeText(s).catch(() => {}); }
+function copyText(s) { ClipboardSetText(s).catch(() => {}); }
 function toast(msg) {
   const el = $('toast');
   el.textContent = msg; el.hidden = false;
@@ -278,7 +278,7 @@ function renderHotspot() {
   const on = hotspot && hotspot.state === 'On';
   $('hsIcon').classList.toggle('on', on);
   $('hsState').textContent = hsBusy ? t('hsBusy') : on ? t('hsOn') : t('hsOff');
-  $('hsMsg').textContent = hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.profile ? hotspot.profile : '');
+  $('hsMsg').textContent = hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.hint ? t(hotspot.hint) : hotspot && hotspot.profile ? hotspot.profile : '');
   const b = $('hsBtn');
   b.textContent = on ? t('hsStop') : t('hsStart');
   const unsupported = hotspot && hotspot.state === 'Unsupported';
@@ -289,7 +289,8 @@ function renderHotspot() {
   $('hsPassView').textContent = pass ? (reveal ? pass : '•'.repeat(Math.min(pass.length, 12))) : t('none');
   $('hsPassView').dataset.value = pass || '';
   $('hsReveal').textContent = reveal ? t('hide') : t('show');
-  $('hsClients').textContent = hotspot && hotspot.max ? `${hotspot.clients} / ${hotspot.max}` : t('none');
+  // Linux does not say how many may join.
+  $('hsClients').textContent = hotspot && hotspot.max ? `${hotspot.clients} / ${hotspot.max}` : on && hotspot.ok ? String(hotspot.clients) : t('none');
 }
 $('hsBtn').onclick = async () => {
   const on = hotspot && hotspot.state === 'On';
@@ -422,6 +423,7 @@ EventsOn('hotspot', (h) => { hotspot = h; renderHotspot(); });
   const snap = await Go.Snapshot();
   setTimeout(() => { $('wifiCode').value = (snap.settings && snap.settings.wifiCode) || ''; }, 0);
   document.documentElement.dataset.os = snap.os || 'windows';
+  setOS(snap.os);
   settings = snap.settings;
   status = snap.status;
   devices = snap.devices || [];

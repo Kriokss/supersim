@@ -12,6 +12,8 @@ import (
 // always 192.168.49.1 in it.
 var phoneNet = net.IPNet{IP: net.IPv4(192, 168, 49, 0).To4(), Mask: net.CIDRMask(24, 32)}
 
+const phoneIP = "192.168.49.1"
+
 // OnPhoneWifi reports whether this PC has an address in the phone's Wi-Fi.
 func OnPhoneWifi() bool {
 	addrs, _ := net.InterfaceAddrs()

@@ -23,6 +23,7 @@ import (
 	"github.com/hashicorp/yamux"
 	"golang.org/x/net/proxy"
 
+	"supersim/assets"
 	"supersim/internal/wire"
 )
 
@@ -217,6 +218,12 @@ func (e *Engine) prepare() error {
 	}
 	e.runDir = dir
 	e.adbPath = filepath.Join(dir, "adb", goruntime.GOOS, adbName)
+	if !assets.HasADB { // built to use the one of the system
+		if e.adbPath, err = exec.LookPath(adbName); err != nil {
+			e.adbPath = ""
+			return fail("errAdb", err)
+		}
+	}
 	return nil
 }
 

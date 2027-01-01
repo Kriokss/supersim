@@ -33,7 +33,8 @@ type App struct {
 	tray     *tray
 	quitting atomic.Bool // set when SuperSIM should really exit, not hide
 	updating atomic.Bool
-	resume   bool // started by an update that took the tunnel down
+	packaged atomic.Bool // pacman installed this SuperSIM
+	resume   bool        // started by an update that took the tunnel down
 
 	mu       sync.Mutex
 	settings settings.Settings
@@ -85,6 +86,7 @@ func (a *App) startup(ctx context.Context) {
 		a.mu.Unlock()
 		runtime.EventsEmit(ctx, "lost")
 	}
+	serveInstance(a)
 	a.eng.Logf("SuperSIM %s started", version)
 	if a.resume { // as after a drop: go on until it works
 		a.lost, a.recovering = true, true
@@ -373,7 +375,14 @@ func (a *App) Hide() {
 	}
 	runtime.WindowHide(a.ctx)
 }
-func (a *App) Minimise() { runtime.WindowMinimise(a.ctx) }
+
+func (a *App) Minimise() {
+	if hideToMinimise() {
+		runtime.WindowHide(a.ctx)
+		return
+	}
+	runtime.WindowMinimise(a.ctx)
+}
 
 func (a *App) Quit() {
 	if a.quitting.Swap(true) {
