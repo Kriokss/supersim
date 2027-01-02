@@ -15,3 +15,5 @@ func HotspotFirewall(string) (io.Closer, error) { return nil, errors.New("not on
 func firewallHelper(string, string, string) int { return 2 }
 
 func hotspotCardHelper(string, string, string) int { return 2 }
+
+func keepForwarding() func() { return func() {} }

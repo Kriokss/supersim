@@ -119,3 +119,34 @@ func closeFirewall(card string) {
 		}
 	}
 }
+
+// keepForwarding lets answers from the SuperSIM card go on to the devices on
+// the hotspot, until the returned func is called. Newer NetworkManager turns
+// forwarding on per card and leaves out the ones it did not make. It looks
+// again now and then, as something else may reset it. The setting goes away
+// with the card.
+func keepForwarding() func() {
+	const file = "/proc/sys/net/ipv4/conf/SuperSIM/forwarding"
+	set := func() {
+		if b, err := os.ReadFile(file); err == nil && strings.TrimSpace(string(b)) == "0" {
+			if err := os.WriteFile(file, []byte("1"), 0o644); err != nil {
+				fmt.Fprintln(os.Stderr, "tun-helper: forwarding:", err)
+			}
+		}
+	}
+	set()
+	stop := make(chan struct{})
+	go func() {
+		t := time.NewTicker(2 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-t.C:
+				set()
+			}
+		}
+	}()
+	return func() { close(stop) }
+}

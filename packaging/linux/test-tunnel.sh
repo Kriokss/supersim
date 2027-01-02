@@ -45,7 +45,9 @@ ip link add hs type veth peer name wl netns guest
 ip addr add 10.42.0.1/24 dev hs; ip link set hs up
 ip -n guest addr add 10.42.0.2/24 dev wl; ip -n guest link set wl up
 ip -n guest route add default via 10.42.0.1
-echo 1 > /proc/sys/net/ipv4/ip_forward
+# Newer NetworkManager turns forwarding on per card, and not for SuperSIM's.
+echo 0 > /proc/sys/net/ipv4/ip_forward
+for c in hs wl; do echo 1 > /proc/sys/net/ipv4/conf/$c/forwarding; done
 nft -f - <<'NFT'
 table ip nm { chain post { type nat hook postrouting priority 100;
   ip saddr 10.42.0.0/24 ip daddr != 10.42.0.0/24 masquerade

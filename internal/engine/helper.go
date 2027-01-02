@@ -60,6 +60,7 @@ func RunHelper(args []string) int {
 	}
 	defer b.Close()
 	defer takeDNS()()
+	defer keepForwarding()()
 	fmt.Fprintln(conn, "ready")
 	waitGone(conn, nil)
 	return 0
