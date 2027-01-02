@@ -55,5 +55,53 @@ func TestSimulatedHotspot(t *testing.T) {
 	if i, err = Start("", ""); err != nil || i.SSID != "Test: net" || i.Pass != "parola: 123" {
 		t.Errorf("again: %+v %v", i, err)
 	}
+	// Another name replaces the old one, also while the hotspot is on.
+	if i, err = Start("Other", "parola: 456"); err != nil || i.State != "On" || i.SSID != "Other" || i.Pass != "parola: 456" {
+		t.Errorf("renamed: %+v %v", i, err)
+	}
+	if _, old, err := current(); err != nil || len(old) != 0 {
+		t.Errorf("leftovers: %+v %v", old, err)
+	}
 	Stop()
+}
+
+// Needs the real NetworkManager but no Wi-Fi card: nothing is turned on.
+func TestRename(t *testing.T) {
+	was := conName
+	conName = "supersim-test-hotspot"
+	defer func() { conName = was }()
+	clean := func() {
+		for exec.Command("nmcli", "connection", "delete", conName).Run() == nil {
+		}
+	}
+	clean()
+	defer clean()
+	if uuid, err := configure("simnone", "A", "password1"); uuid != "" || err != nil {
+		t.Fatalf("no profile yet: %q %v", uuid, err)
+	}
+	// As 1.5.0-1 left them: several profiles, one with the names joined.
+	for _, ssid := range []string{"SuperSIM", "First", "SuperSIM\n\nFirst"} {
+		if out, err := exec.Command("nmcli", "connection", "add", "save", "no", "type", "wifi", "con-name", conName, "ifname", "simnone",
+			"autoconnect", "no", "ssid", ssid, "802-11-wireless.mode", "ap", "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", "password0",
+			"ipv4.method", "shared").CombinedOutput(); err != nil {
+			t.Fatalf("%s", out)
+		}
+	}
+	for _, c := range []struct{ ssid, pass, wantSSID, wantPass string }{
+		{"Kafe: \u00fc 0x41", "parola: 1", "Kafe: \u00fc 0x41", "parola: 1"},
+		{"", "", "Kafe: \u00fc 0x41", "parola: 1"}, // empty keeps the last ones
+		{"0x4142", "", "0x4142", "parola: 1"},
+		{"", "password3", "0x4142", "password3"},
+	} {
+		if uuid, err := configure("simnone", c.ssid, c.pass); uuid == "" || err != nil {
+			t.Fatalf("%+v: %q %v", c, uuid, err)
+		}
+		i, err := Status()
+		if err != nil || i.SSID != c.wantSSID || i.Pass != c.wantPass {
+			t.Errorf("%+v: got %+v %v", c, i, err)
+		}
+		if _, old, _ := current(); len(old) != 0 {
+			t.Errorf("%+v: leftovers %+v", c, old)
+		}
+	}
 }
