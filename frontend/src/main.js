@@ -278,13 +278,15 @@ function renderHotspot() {
   const on = hotspot && hotspot.state === 'On';
   $('hsIcon').classList.toggle('on', on);
   $('hsState').textContent = hsBusy ? t('hsBusy') : on ? t('hsOn') : t('hsOff');
-  // Linux: the hotspot would take the card that holds the link to the phone.
-  const taken = !on && document.documentElement.dataset.os === 'linux' && status.state !== 'idle' && status.mode === 'wifi';
-  $('hsMsg').textContent = taken ? t('hsWifiMode') : hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.hint ? t(hotspot.hint) : hotspot && hotspot.profile ? hotspot.profile : '');
+  // Linux in Wi-Fi mode: the card holds the link to the phone. Some cards can
+  // run the hotspot next to it, once that link is up.
+  const wifi = !on && document.documentElement.dataset.os === 'linux' && status.state !== 'idle' && status.mode === 'wifi';
+  const taken = wifi && hotspot && !hotspot.both ? 'hsWifiMode' : wifi && status.state !== 'connected' ? 'hsWifiWait' : '';
+  $('hsMsg').textContent = taken ? t(taken) : hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.hint ? t(hotspot.hint) : hotspot && hotspot.profile ? hotspot.profile : '');
   const b = $('hsBtn');
   b.textContent = on ? t('hsStop') : t('hsStart');
   const unsupported = hotspot && hotspot.state === 'Unsupported';
-  b.disabled = hsBusy || unsupported || taken;
+  b.disabled = hsBusy || unsupported || !!taken;
   if (unsupported) $('hsMsg').textContent = t('hsUnsupported');
   $('hsSsid').textContent = hotspot && hotspot.ssid || t('none');
   const pass = hotspot && hotspot.pass;

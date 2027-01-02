@@ -12,4 +12,5 @@ type Info struct {
 	Profile string `json:"profile"`
 	Msg     string `json:"msg"`
 	Hint    string `json:"hint"` // i18n key
+	Both    bool   `json:"both"` // Linux: can run next to the phone's Wi-Fi
 }

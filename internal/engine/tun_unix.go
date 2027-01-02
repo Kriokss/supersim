@@ -68,6 +68,19 @@ func (h *helper) Close() error {
 }
 
 func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, error) {
+	args := []string{"--socks", strconv.Itoa(socksPort)}
+	if blockQUIC {
+		args = append(args, "--block-quic")
+	}
+	if len(exclude) > 0 {
+		args = append(args, "--exclude", strings.Join(exclude, ","))
+	}
+	return callHelper(args...)
+}
+
+// callHelper starts the helper and waits until it is ready. What the helper
+// made lives until Close.
+func callHelper(extra ...string) (io.Closer, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -81,14 +94,7 @@ func startHelper(socksPort int, blockQUIC bool, exclude []string) (io.Closer, er
 	tok := make([]byte, 16)
 	rand.Read(tok)
 	token := hex.EncodeToString(tok)
-	args := []string{"--tun-helper", "--ctl", ln.Addr().String(), "--token", token,
-		"--socks", strconv.Itoa(socksPort)}
-	if blockQUIC {
-		args = append(args, "--block-quic")
-	}
-	if len(exclude) > 0 {
-		args = append(args, "--exclude", strings.Join(exclude, ","))
-	}
+	args := append([]string{"--tun-helper", "--ctl", ln.Addr().String(), "--token", token}, extra...)
 
 	cmd, err := elevate(exe, args)
 	if err != nil {

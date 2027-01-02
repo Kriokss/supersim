@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"supersim/internal/nl80211"
 )
 
 var conName = "SuperSIM-Hotspot" // tests use another one
@@ -64,7 +66,7 @@ func wifiDevice() (string, error) {
 		return "", err
 	}
 	for _, ln := range strings.Split(out, "\n") {
-		if dev, typ, ok := strings.Cut(ln, ":"); ok && typ == "wifi" && (onlyCard == "" || dev == onlyCard) {
+		if dev, typ, ok := strings.Cut(ln, ":"); ok && typ == "wifi" && dev != nl80211.HotspotCard && (onlyCard == "" || dev == onlyCard) {
 			return dev, nil
 		}
 	}
@@ -126,6 +128,10 @@ func Status() (Info, error) {
 		return Info{State: "Unsupported", Msg: err.Error()}, nil
 	}
 	info := Info{OK: true, State: "Off", Profile: conName}
+	if dev, err := wifiDevice(); err == nil {
+		a, _ := nl80211.Abilities(dev)
+		info.Both = a.Both
+	}
 	cur, _, err := current()
 	if err != nil || cur == nil {
 		return info, err
@@ -138,15 +144,15 @@ func Status() (Info, error) {
 			info.Hint = "hsUfw"
 		}
 		if dev, err := nmcli("-g", "GENERAL.DEVICES", "connection", "show", "uuid", cur.uuid); err == nil {
-			info.Clients, _ = stations(dev)
+			info.Clients, _ = nl80211.Stations(dev)
 		}
 	}
 	return info, nil
 }
 
 // configure puts the name and password (empty: keep) into the one profile and
-// deletes leftovers. It returns "" when there is no profile to reuse.
-func configure(dev, ssid, pass string) (uuid string, err error) {
+// deletes leftovers. freq 0 leaves the channel to the card. It returns "" when there is no profile to reuse.
+func configure(dev, ssid, pass string, freq int) (uuid string, err error) {
 	cur, old, err := current()
 	if err != nil {
 		return "", err
@@ -155,7 +161,9 @@ func configure(dev, ssid, pass string) (uuid string, err error) {
 		if strings.Contains(cur.ssid, "\n") && ssid == "" {
 			ssid = "SuperSIM"
 		}
-		args := []string{"connection", "modify", "uuid", cur.uuid, "connection.interface-name", dev}
+		band, ch := channel(freq)
+		args := []string{"connection", "modify", "uuid", cur.uuid, "connection.interface-name", dev,
+			"802-11-wireless.channel", "", "802-11-wireless.band", band, "802-11-wireless.channel", ch}
 		if ssid != "" {
 			args = append(args, "802-11-wireless.ssid", ssid)
 		}
@@ -173,11 +181,27 @@ func configure(dev, ssid, pass string) (uuid string, err error) {
 	return uuid, nil
 }
 
+// channel turns a frequency into NetworkManager's band and channel.
+func channel(freq int) (band, ch string) {
+	switch {
+	case freq == 2484:
+		return "bg", "14"
+	case freq > 2400 && freq < 2484:
+		return "bg", strconv.Itoa((freq - 2407) / 5)
+	case freq > 5000 && freq < 5900:
+		return "a", strconv.Itoa((freq - 5000) / 5)
+	}
+	return "", ""
+}
+
 // Start turns the hotspot on. Empty ssid/pass keep the last values (or use
 // "SuperSIM" and a password NetworkManager makes up the first time).
 func Start(ssid, pass string) (Info, error) {
 	if err := available(); err != nil {
 		return Info{State: "Unsupported", Msg: err.Error()}, err
+	}
+	if beside() {
+		Stop() // it would stay on the phone's channel, or wait for the phone
 	}
 	dev, err := wifiDevice()
 	if err != nil {
@@ -187,7 +211,11 @@ func Start(ssid, pass string) (Info, error) {
 		(ssid == "" || ssid == cur.SSID) && (pass == "" || pass == cur.Pass) {
 		return cur, nil
 	}
-	uuid, err := configure(dev, ssid, pass)
+	return turnOn(dev, ssid, pass, 0)
+}
+
+func turnOn(dev, ssid, pass string, freq int) (Info, error) {
+	uuid, err := configure(dev, ssid, pass, freq)
 	if err != nil {
 		return Info{State: "Unknown", Msg: err.Error()}, err
 	}
@@ -200,6 +228,9 @@ func Start(ssid, pass string) (Info, error) {
 		if pass != "" {
 			args = append(args, "password", pass)
 		}
+		if band, ch := channel(freq); band != "" {
+			args = append(args, "band", band, "channel", ch)
+		}
 	}
 	if _, err := nmcli(args...); err != nil {
 		return Info{State: "Unknown", Msg: err.Error()}, err
@@ -211,12 +242,17 @@ func Stop() (Info, error) {
 	if err := available(); err != nil {
 		return Info{State: "Unsupported", Msg: err.Error()}, err
 	}
+	endBeside()
+	if err := turnOff(); err != nil {
+		return Info{State: "Unknown", Msg: err.Error()}, err
+	}
+	return Status()
+}
+
+func turnOff() error {
 	cur, _, err := current()
 	if err == nil && cur != nil && cur.on {
 		_, err = nmcli("connection", "down", "uuid", cur.uuid)
 	}
-	if err != nil {
-		return Info{State: "Unknown", Msg: err.Error()}, err
-	}
-	return Status()
+	return err
 }

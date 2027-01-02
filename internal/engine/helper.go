@@ -23,8 +23,12 @@ func RunHelper(args []string) int {
 	socks := fs.Int("socks", 0, "local SOCKS port of the USB link")
 	blockQUIC := fs.Bool("block-quic", false, "reject UDP 443")
 	exclude := fs.String("exclude", "", "comma-separated IPs kept outside the card")
+	card := fs.String("hotspot-card", "", "Linux: only add a virtual Wi-Fi card for the hotspot next to this one")
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	if *card != "" {
+		return hotspotCardHelper(*ctl, *token, *card)
 	}
 	var excl []string
 	if *exclude != "" {
@@ -53,8 +57,12 @@ func RunHelper(args []string) int {
 	defer b.Close()
 	defer takeDNS()()
 	fmt.Fprintln(conn, "ready")
+	waitGone(conn)
+	return 0
+}
 
-	// Stay up until the app closes the link (disconnect, quit or crash).
+// waitGone returns when the app closes the link (disconnect, quit or crash).
+func waitGone(conn net.Conn) {
 	gone := make(chan struct{})
 	go func() {
 		bufio.NewReader(conn).ReadString('\n')
@@ -66,7 +74,6 @@ func RunHelper(args []string) int {
 	case <-gone:
 	case <-sig:
 	}
-	return 0
 }
 
 // checkHelper refuses arguments the app never sends. An installed package

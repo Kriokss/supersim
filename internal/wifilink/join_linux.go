@@ -10,6 +10,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
+	"supersim/internal/nl80211"
 	"supersim/internal/wire"
 )
 
@@ -77,7 +78,7 @@ func wifiCards() ([]wifiCard, error) {
 			continue
 		}
 		name, _ := nmProp[string](o, nmDev+".Interface")
-		if onlyCard != "" && name != onlyCard {
+		if name == nl80211.HotspotCard || onlyCard != "" && name != onlyCard {
 			continue
 		}
 		c := wifiCard{name, o, bus}

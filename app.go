@@ -279,7 +279,8 @@ func (a *App) Connect() {
 		var err error
 		if s.Mode == "wifi" {
 			// The PC hotspot shares the Wi-Fi card: it must be off to join the phone.
-			if i, _ := hotspot.Status(); i.State == "On" {
+			// Not when it runs next to that Wi-Fi: it follows the phone by itself.
+			if i, _ := hotspot.Status(); i.State == "On" && !hotspot.Beside() {
 				a.HotspotStop()
 			}
 			err = a.eng.ConnectWifi(s.WifiAddr, s.WifiCode, s.BlockQUIC)
@@ -330,8 +331,9 @@ func (a *App) Toggle() {
 
 func (a *App) HotspotStatus() (hotspot.Info, error) { return hotspot.Status() }
 
-// cardTaken: on Linux the hotspot takes the Wi-Fi card for itself, which would
-// cut the link to the phone in Wi-Fi mode, and the joined devices with it.
+// cardTaken: in Wi-Fi mode the Wi-Fi card holds the link to the phone. On
+// Linux the hotspot would take the card for itself and cut that link, so it
+// must run on a second, virtual card then.
 func cardTaken(goos string, st engine.Status, mode string, recovering bool) bool {
 	if goos != "linux" {
 		return false
@@ -344,10 +346,8 @@ func (a *App) HotspotStart() (hotspot.Info, error) {
 	s, recovering := a.settings, a.recovering
 	a.mu.Unlock()
 	if cardTaken(goruntime.GOOS, a.eng.Status(), s.Mode, recovering) {
-		i, err := hotspot.Status()
-		i.Hint = "hsWifiMode"
-		a.eng.Logf("hotspot: not turned on, the Wi-Fi card is in use for the phone; use USB mode")
-		runtime.EventsEmit(a.ctx, "hotspot", i)
+		i, err := hotspot.StartBeside(s.HotspotSSID, s.HotspotPass, engine.HotspotCard, a.emitHotspot)
+		a.emitHotspot(i, err)
 		return i, err
 	}
 	i, err := hotspot.Start(s.HotspotSSID, s.HotspotPass)
@@ -365,7 +365,7 @@ func (a *App) emitHotspot(i hotspot.Info, err error) {
 	if err != nil {
 		a.eng.Logf("hotspot: %v", err)
 	} else {
-		a.eng.Logf("hotspot: %s %s", i.State, i.SSID)
+		a.eng.Logf("hotspot: %s %s %s", i.State, i.SSID, i.Hint)
 	}
 	runtime.EventsEmit(a.ctx, "hotspot", i)
 }

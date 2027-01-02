@@ -6,7 +6,8 @@
   may do it without a password, as with VPNs in NetworkManager; otherwise
   every automatic reconnect would stop at a password prompt. This covers only
   "supersim -tun-helper" (two dashes), which checks its arguments and can do
-  nothing but send traffic to a port of this PC.
+  nothing but send traffic to a port of this PC, or add a second Wi-Fi card
+  named supersim-ap for the hotspot and remove it again.
   To be asked each time, change allow_active to auth_admin.
 -->
 <policyconfig>

@@ -76,9 +76,10 @@ func TestRename(t *testing.T) {
 	}
 	clean()
 	defer clean()
-	if uuid, err := configure("simnone", "A", "password1"); uuid != "" || err != nil {
+	if uuid, err := configure("simnone", "A", "password1", 0); uuid != "" || err != nil {
 		t.Fatalf("no profile yet: %q %v", uuid, err)
 	}
+	freqs := []int{5745, 0, 2437, 5180}
 	// As 1.5.0-1 left them: several profiles, one with the names joined.
 	for _, ssid := range []string{"SuperSIM", "First", "SuperSIM\n\nFirst"} {
 		if out, err := exec.Command("nmcli", "connection", "add", "save", "no", "type", "wifi", "con-name", conName, "ifname", "simnone",
@@ -87,14 +88,18 @@ func TestRename(t *testing.T) {
 			t.Fatalf("%s", out)
 		}
 	}
-	for _, c := range []struct{ ssid, pass, wantSSID, wantPass string }{
+	for n, c := range []struct{ ssid, pass, wantSSID, wantPass string }{
 		{"Kafe: \u00fc 0x41", "parola: 1", "Kafe: \u00fc 0x41", "parola: 1"},
 		{"", "", "Kafe: \u00fc 0x41", "parola: 1"}, // empty keeps the last ones
 		{"0x4142", "", "0x4142", "parola: 1"},
 		{"", "password3", "0x4142", "password3"},
 	} {
-		if uuid, err := configure("simnone", c.ssid, c.pass); uuid == "" || err != nil {
+		if uuid, err := configure("simnone", c.ssid, c.pass, freqs[n]); uuid == "" || err != nil {
 			t.Fatalf("%+v: %q %v", c, uuid, err)
+		}
+		_, ch := channel(freqs[n])
+		if got, _ := nmcli("-g", "802-11-wireless.channel", "connection", "show", conName); got != ch && !(ch == "" && got == "0") {
+			t.Errorf("channel %q, want %q", got, ch)
 		}
 		i, err := Status()
 		if err != nil || i.SSID != c.wantSSID || i.Pass != c.wantPass {
