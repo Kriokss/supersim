@@ -71,4 +71,4 @@ mkdir -p /etc/netns/guest; echo "nameserver 1.1.1.1" > /etc/netns/guest/resolv.c
 ROLE=internet ip netns exec phone "$tmp/engine.test" &
 ip netns exec phone "$tmp/phone" -listen 0.0.0.0:47101 -code 48291377 -discover -dns 1.1.1.1:53 > "$tmp/phone.log" &
 sleep 1
-NETNS_TEST=1 "$tmp/engine.test" -test.v -test.timeout 90s -test.run TestTunnelInItsOwnNetwork
+NETNS_TEST=1 "$tmp/engine.test" -test.v -test.timeout 90s -test.run 'TestTunnelInItsOwnNetwork|TestHotspotFirewall'

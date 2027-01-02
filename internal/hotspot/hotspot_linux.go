@@ -140,7 +140,7 @@ func Status() (Info, error) {
 	info.Pass, _ = nmcli("-s", "-e", "no", "-g", "802-11-wireless-security.psk", "connection", "show", "uuid", cur.uuid)
 	if cur.on {
 		info.State = "On"
-		if ufwOn() {
+		if ufwOn() && !wall.open() {
 			info.Hint = "hsUfw"
 		}
 		if dev, err := nmcli("-g", "GENERAL.DEVICES", "connection", "show", "uuid", cur.uuid); err == nil {
@@ -209,7 +209,8 @@ func Start(ssid, pass string) (Info, error) {
 	}
 	if cur, err := Status(); err == nil && cur.State == "On" &&
 		(ssid == "" || ssid == cur.SSID) && (pass == "" || pass == cur.Pass) {
-		return cur, nil
+		wall.set(dev)
+		return Status()
 	}
 	return turnOn(dev, ssid, pass, 0)
 }
@@ -235,6 +236,7 @@ func turnOn(dev, ssid, pass string, freq int) (Info, error) {
 	if _, err := nmcli(args...); err != nil {
 		return Info{State: "Unknown", Msg: err.Error()}, err
 	}
+	wall.set(dev)
 	return Status()
 }
 
@@ -250,6 +252,7 @@ func Stop() (Info, error) {
 }
 
 func turnOff() error {
+	defer wall.set("")
 	cur, _, err := current()
 	if err == nil && cur != nil && cur.on {
 		_, err = nmcli("connection", "down", "uuid", cur.uuid)

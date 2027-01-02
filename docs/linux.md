@@ -42,7 +42,7 @@ the installed package with a real phone (POCO X7 Pro).
 | Minimize | Different on Sway: hides to the tray, as Sway has no minimized windows | By hand |
 | One instance: a second start shows the window, waits for one that quits, ends a frozen one | lock file and socket | First two: by hand and unit tests. Ending a frozen one: only the safety check is tested |
 | Start at sign-in, hidden | XDG entry, or a systemd user service on Sway and the like | Switch and hidden start: by hand. **Not tested** by signing in |
-| Hotspot: on, off, name, password, joined devices | NetworkManager. Different: shows the number of devices without a maximum; ufw needs two rules (README) | Tested, `test-wifi.sh`. Sharing the tunnel: `test-tunnel.sh`. **Not tested** with a real device |
+| Hotspot: on, off, name, password, joined devices | NetworkManager. Different: shows the number of devices without a maximum; opens ufw by itself while it is on; goes off when SuperSIM quits if it needed that | Tested, `test-wifi.sh`. Sharing the tunnel: `test-tunnel.sh`. **Not tested** with a real device |
 | Hotspot together with the tunnel | In Wi-Fi mode it runs on a virtual card on the phone's channel, if the Wi-Fi card can do both. It goes off while the phone is away and comes back with it | Choosing the channel and following the phone: unit tests. With a real device: **not tested** |
 | Logs: show, copy, open folder | same; the folder opens in the default program for folders | By hand |
 | Settings file | same format, `~/.config/SuperSIM/settings.json` | By hand, with a file as Windows writes it |

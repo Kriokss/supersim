@@ -126,6 +126,12 @@ func Freq(card string) int {
 	return int(u32(msgs[0][attrFreq]))
 }
 
+// IsHotspot reports whether a hotspot runs on card.
+func IsHotspot(card string) bool {
+	msgs, err := query(card, cmdGetInterface, 0)
+	return err == nil && len(msgs) > 0 && u32(msgs[0][attrIftype]) == typeAP
+}
+
 // Ability says what a card can do next to the Wi-Fi it is joined to.
 type Ability struct {
 	Both bool         // be joined to a Wi-Fi and run a hotspot, on one channel

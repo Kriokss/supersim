@@ -86,6 +86,7 @@ func (a *App) startup(ctx context.Context) {
 		a.mu.Unlock()
 		runtime.EventsEmit(ctx, "lost")
 	}
+	hotspot.Firewall, hotspot.Logf = engine.HotspotFirewall, a.eng.Logf
 	serveInstance(a)
 	a.eng.Logf("SuperSIM %s started", version)
 	if a.resume { // as after a drop: go on until it works
@@ -96,7 +97,10 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	done := make(chan struct{})
+	go func() { hotspot.Quit(); close(done) }()
 	a.eng.Shutdown()
+	<-done // not forever: see Quit
 }
 
 // beforeClose hides to tray instead of quitting, if the user wants that.

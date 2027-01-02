@@ -70,7 +70,9 @@ What was checked, and how, is in [docs/linux.md](docs/linux.md).
 
 ### Hotspot and ufw
 
-The tunnel works with the ufw firewall on. The hotspot needs two rules, or devices get no address and no internet. Replace `wlan0` with the name of your Wi-Fi card (`nmcli device` shows it):
+Nothing to do: while the hotspot is on, SuperSIM lets its devices get an address, look up names and go online, and closes that again when the hotspot ends. Your saved ufw rules stay as they are.
+
+If the Hotspot page still says that ufw is on, allow it by hand. Replace `wlan0` with the name of your Wi-Fi card (`nmcli device` shows it), or with `supersim-ap` in Wi-Fi mode:
 
 ```bash
 sudo ufw allow in on wlan0
@@ -80,8 +82,6 @@ sudo ufw route allow in on wlan0
 ```
 
 The first rule opens this PC to everyone on that Wi-Fi card, also when you use it to join other networks. Undo them with `sudo ufw delete allow in on wlan0` and `sudo ufw route delete allow in on wlan0`.
-
-For the hotspot in Wi-Fi mode use `supersim-ap` instead of `wlan0`. That card only exists while the hotspot is on, so these rules open nothing else.
 
 ## Connect over Wi-Fi
 
