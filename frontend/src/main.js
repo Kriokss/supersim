@@ -278,11 +278,13 @@ function renderHotspot() {
   const on = hotspot && hotspot.state === 'On';
   $('hsIcon').classList.toggle('on', on);
   $('hsState').textContent = hsBusy ? t('hsBusy') : on ? t('hsOn') : t('hsOff');
-  $('hsMsg').textContent = hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.hint ? t(hotspot.hint) : hotspot && hotspot.profile ? hotspot.profile : '');
+  // Linux: the hotspot would take the card that holds the link to the phone.
+  const taken = !on && document.documentElement.dataset.os === 'linux' && status.state !== 'idle' && status.mode === 'wifi';
+  $('hsMsg').textContent = taken ? t('hsWifiMode') : hotspot && hotspot.msg ? hotspot.msg : (hotspot && hotspot.hint ? t(hotspot.hint) : hotspot && hotspot.profile ? hotspot.profile : '');
   const b = $('hsBtn');
   b.textContent = on ? t('hsStop') : t('hsStart');
   const unsupported = hotspot && hotspot.state === 'Unsupported';
-  b.disabled = hsBusy || unsupported;
+  b.disabled = hsBusy || unsupported || taken;
   if (unsupported) $('hsMsg').textContent = t('hsUnsupported');
   $('hsSsid').textContent = hotspot && hotspot.ssid || t('none');
   const pass = hotspot && hotspot.pass;
@@ -377,7 +379,7 @@ EventsOn('status', (s) => {
   if (s.state === 'connected' && status.state !== 'connected') {
     hist.down.fill(0); hist.up.fill(0);
   }
-  status = s; renderStatus(); renderUpdate();
+  status = s; renderStatus(); renderHotspot(); renderUpdate();
   if (s.state === 'idle' && connectAfterIdle) { connectAfterIdle = false; doneSteps.clear(); Go.Connect(); }
 });
 EventsOn('stats', (s) => {

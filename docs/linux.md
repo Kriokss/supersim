@@ -43,7 +43,7 @@ the installed package with a real phone (POCO X7 Pro).
 | One instance: a second start shows the window, waits for one that quits, ends a frozen one | lock file and socket | First two: by hand and unit tests. Ending a frozen one: only the safety check is tested |
 | Start at sign-in, hidden | XDG entry, or a systemd user service on Sway and the like | Switch and hidden start: by hand. **Not tested** by signing in |
 | Hotspot: on, off, name, password, joined devices | NetworkManager. Different: shows the number of devices without a maximum; ufw needs two rules (README) | Tested, `test-wifi.sh`. Sharing the tunnel: `test-tunnel.sh`. **Not tested** with a real device |
-| Hotspot together with the tunnel | same code | **Not tested** |
+| Hotspot together with the tunnel | Different: USB mode only, as the hotspot takes the Wi-Fi card. In Wi-Fi mode it cannot be turned on | The check: unit test. With a real device: **not tested** |
 | Logs: show, copy, open folder | same; the folder opens in the default program for folders | By hand |
 | Settings file | same format, `~/.config/SuperSIM/settings.json` | By hand, with a file as Windows writes it |
 | Check for updates | same | By hand |

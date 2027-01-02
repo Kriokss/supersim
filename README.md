@@ -61,7 +61,7 @@ cd supersim/packaging/arch && makepkg -sic
 | | On Linux |
 |---|---|
 | Admin rights | The app runs as you. Only a small helper that makes the virtual network card runs as root. The package lets the user who sits at the PC start it without a password, as NetworkManager does for VPNs. To be asked each time, change `allow_active` to `auth_admin` in `/usr/share/polkit-1/actions/app.supersim.policy`. |
-| Wi-Fi mode and hotspot | Both use NetworkManager. |
+| Wi-Fi mode and hotspot | Both use NetworkManager. The hotspot works in USB mode only: in Wi-Fi mode the Wi-Fi card is busy with the phone. |
 | Start at sign-in | An autostart entry, or on Sway, Hyprland, i3 and the like a systemd user service. |
 | Minimize button | Sway has no minimized windows, so there it hides the window to the tray. |
 | Settings | `~/.config/SuperSIM/settings.json`, the same format as `%APPDATA%\SuperSIM\settings.json` on Windows. You can copy the file over. |

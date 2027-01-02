@@ -20,9 +20,7 @@ import (
 // addr, or when addr does not answer, it looks for one on the local Wi-Fi.
 func (e *Engine) ConnectWifi(addr, code string, blockQUIC bool) error {
 	return e.run(func() error {
-		e.mu.Lock()
-		e.mode, e.serial = "wifi", ""
-		e.mu.Unlock()
+		e.setStatus(func(s *Status) { e.mode, s.Mode, e.serial = "wifi", "wifi", "" })
 		return e.connectWifi(addr, code, blockQUIC)
 	})
 }

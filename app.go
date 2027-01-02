@@ -330,8 +330,26 @@ func (a *App) Toggle() {
 
 func (a *App) HotspotStatus() (hotspot.Info, error) { return hotspot.Status() }
 
+// cardTaken: on Linux the hotspot takes the Wi-Fi card for itself, which would
+// cut the link to the phone in Wi-Fi mode, and the joined devices with it.
+func cardTaken(goos string, st engine.Status, mode string, recovering bool) bool {
+	if goos != "linux" {
+		return false
+	}
+	return st.State != engine.Idle && st.Mode == "wifi" || recovering && mode == "wifi"
+}
+
 func (a *App) HotspotStart() (hotspot.Info, error) {
-	s := a.Settings()
+	a.mu.Lock()
+	s, recovering := a.settings, a.recovering
+	a.mu.Unlock()
+	if cardTaken(goruntime.GOOS, a.eng.Status(), s.Mode, recovering) {
+		i, err := hotspot.Status()
+		i.Hint = "hsWifiMode"
+		a.eng.Logf("hotspot: not turned on, the Wi-Fi card is in use for the phone; use USB mode")
+		runtime.EventsEmit(a.ctx, "hotspot", i)
+		return i, err
+	}
 	i, err := hotspot.Start(s.HotspotSSID, s.HotspotPass)
 	a.emitHotspot(i, err)
 	return i, err

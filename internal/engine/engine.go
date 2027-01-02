@@ -259,9 +259,7 @@ func (e *Engine) Devices() ([]Device, error) {
 // Connect brings the tunnel up. serial may be empty to pick the only phone.
 func (e *Engine) Connect(serial string, blockQUIC bool) error {
 	return e.run(func() error {
-		e.mu.Lock()
-		e.mode = "usb"
-		e.mu.Unlock()
+		e.setStatus(func(s *Status) { e.mode, s.Mode = "usb", "usb" })
 		return e.connect(serial, blockQUIC)
 	})
 }
