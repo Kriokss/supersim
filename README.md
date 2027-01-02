@@ -36,10 +36,10 @@ The PC app updates itself: About, then **Check for updates**. The phone app is s
 Download the package and install it:
 
 ```bash
-curl -LO https://github.com/Kriokss/supersim/releases/download/v1.5.0/supersim-1.5.0-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/Kriokss/supersim/releases/download/v1.5.0/supersim-1.5.0-6-x86_64.pkg.tar.zst
 ```
 ```bash
-sudo pacman -U supersim-1.5.0-1-x86_64.pkg.tar.zst
+sudo pacman -U supersim-1.5.0-6-x86_64.pkg.tar.zst
 ```
 
 Start SuperSIM from the app menu. Remove it with `sudo pacman -R supersim`.
